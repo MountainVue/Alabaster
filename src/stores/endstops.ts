@@ -43,6 +43,15 @@ export interface EndstopReading {
 /** How often an idle printer is asked again. */
 export const endstopPollIntervalMs = 2000
 
+/**
+ * How long `Printing` has to last before the readings are called stale. The
+ * query itself syncs the toolhead's print time (`get_last_move_time`), which
+ * moves `idle_timeout` to `Printing` for about a second after every read, ours
+ * or anyone's. Treating that blip as busy flashed the stale notice once per
+ * poll. Polling still holds from the first `Printing`; only the notice waits.
+ */
+export const endstopBusyGraceMs = 2500
+
 const subscriptionKey = 'alabaster.calibration.endstops'
 
 /** `last_query`'s values are the MCU's raw answer, a boolean or 0/1, not the RPC's words. */
@@ -88,8 +97,25 @@ export const useEndstopsStore = defineStore('endstops', () => {
   const idleState = ref<string | null>(null)
 
   const hasReadings = computed(() => readings.value.length > 0)
-  /** Whether Klipper is executing G-code outside a print, which holds polling. */
-  const isBusy = computed(() => idleState.value === 'Printing' && !printer.hasActivePrint)
+  const isExecuting = computed(() => idleState.value === 'Printing')
+  const hasExecutedPastGrace = ref(false)
+  let busyGraceTimer: ReturnType<typeof setTimeout> | null = null
+  watch(
+    isExecuting,
+    (executing) => {
+      if (busyGraceTimer !== null) clearTimeout(busyGraceTimer)
+      busyGraceTimer = null
+      hasExecutedPastGrace.value = false
+      if (!executing) return
+      busyGraceTimer = setTimeout(() => {
+        busyGraceTimer = null
+        hasExecutedPastGrace.value = true
+      }, endstopBusyGraceMs)
+    },
+    { flush: 'sync' },
+  )
+  /** Whether Klipper has been executing G-code outside a print for longer than a read's own blip. */
+  const isBusy = computed(() => hasExecutedPastGrace.value && !printer.hasActivePrint)
   /**
    * Whether the shown readings are known to be current. Polling stops while a
    * print runs, so what is on screen then describes the machine as it was before
@@ -207,10 +233,13 @@ export const useEndstopsStore = defineStore('endstops', () => {
       { immediate: true },
     )
     stopWatch = watch(
-      () => availability.isKlipperReady && !printer.hasActivePrint && !isBusy.value,
+      () => availability.isKlipperReady && !printer.hasActivePrint && !isExecuting.value,
       (shouldPoll) => {
         if (shouldPoll) {
-          void refresh()
+          // Resuming after a read's own `Printing` blip must not read again at
+          // once, or the poll runs at the blip's pace instead of its interval.
+          const age = readAt.value === null ? Infinity : Date.now() - readAt.value
+          if (age >= endstopPollIntervalMs) void refresh()
           startPolling()
         } else {
           stopPolling()

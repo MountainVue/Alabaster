@@ -218,6 +218,36 @@ describe('endstops store', () => {
     endstops.stop()
   })
 
+  /**
+   * The query syncs the toolhead's print time, so every read puts
+   * `idle_timeout` in `Printing` for about a second. Read as busy, that blip
+   * flashed the stale notice on every poll and re-queried the instant it ended.
+   */
+  it("does not treat a read's own Printing blip as busy", async () => {
+    const pushStatus = captureStatusUpdates()
+    const moonraker = useMoonrakerStore()
+    const rpcCall = vi.spyOn(moonraker, 'rpcCall').mockResolvedValue({ x: 'open' } as never)
+    const endstops = useEndstopsStore()
+
+    endstops.start()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(rpcCall).toHaveBeenCalledTimes(1)
+
+    pushStatus({ idle_timeout: { state: 'Printing' } })
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(endstops.isStale).toBe(false)
+
+    pushStatus({ idle_timeout: { state: 'Ready' } })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(rpcCall).toHaveBeenCalledTimes(1)
+    expect(endstops.isStale).toBe(false)
+
+    await vi.advanceTimersByTimeAsync(endstopPollIntervalMs)
+    expect(rpcCall).toHaveBeenCalledTimes(2)
+
+    endstops.stop()
+  })
+
   it("shows a read someone else asked for, from Klipper's last_query", async () => {
     const pushStatus = captureStatusUpdates()
     const moonraker = useMoonrakerStore()
