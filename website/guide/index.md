@@ -11,8 +11,8 @@ database, and needs no account. Point it at Moonraker and it works.
 
 - **Run prints.** Browse files with their slicer previews, start them, pause at a
   chosen layer, exclude an object mid-print, and queue what comes next.
-- **Drive the machine.** Home, jog, set temperatures, run macros, control fans
-  and output pins, and adjust speed, flow, and Z offset while a job runs.
+- **Drive the machine.** Home, jog, set temperatures, run macros, control fans,
+  output pins and LEDs, and adjust speed, flow, and Z offset while a job runs.
 - **Tune it.** Calibrate the bed mesh and read it as a height map, run PID or MPC
   calibration, check bed screws, set pressure advance, and read your input-shaper
   graphs.

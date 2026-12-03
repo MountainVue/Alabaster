@@ -90,6 +90,8 @@ function onToggle(event: Event): void {
       aria-hidden="true"
     />
     <span class="app-output-row__label">{{ label }}</span>
+    <!-- A second control beside the switch or reading — an LED's colour swatch. -->
+    <slot />
     <output v-if="!toggle" class="app-output-row__value"
       >{{ value }}<span v-if="unit" class="app-output-row__unit">{{ unit }}</span></output
     >

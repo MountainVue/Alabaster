@@ -84,6 +84,19 @@ export interface ConfiguredOutputPin {
   scale: number
 }
 
+export type LedKind = 'led' | 'neopixel' | 'dotstar' | 'pca9533' | 'pca9632'
+
+/** A channel `SET_LED` accepts, by the initial its parameter starts with. */
+export type LedChannel = 'R' | 'G' | 'B' | 'W'
+
+export interface ConfiguredLed {
+  objectName: string
+  name: string
+  kind: LedKind
+  /** The channels this LED actually has; `SET_LED` is sent only these. */
+  channels: LedChannel[]
+}
+
 export interface MotionLimits {
   maxVelocity: number | null
   maxAccel: number | null
@@ -116,6 +129,35 @@ function finiteNumber(value: unknown): number | null {
 function sectionName(section: string): string {
   const separatorIndex = section.indexOf(' ')
   return separatorIndex < 0 ? section : section.slice(separatorIndex + 1).trim()
+}
+
+const ledKinds: readonly LedKind[] = ['led', 'neopixel', 'dotstar', 'pca9533', 'pca9632']
+
+/**
+ * Which channels an LED section drives. A `[led]` has one only for each colour
+ * pin the file names — Klipper records no setting for an absent pin, since its
+ * default is none. A chain's `color_order` is a list (one entry per chain, all
+ * of the same channel set) on `neopixel` and a plain string on `pca9632`; a
+ * `dotstar` is always RGB and a `pca9533` always RGBW.
+ */
+function ledChannels(kind: LedKind, values: Record<string, unknown>): LedChannel[] {
+  if (kind === 'dotstar') return ['R', 'G', 'B']
+  if (kind === 'pca9533') return ['R', 'G', 'B', 'W']
+  if (kind === 'led') {
+    const pins: Array<[string, LedChannel]> = [
+      ['red_pin', 'R'],
+      ['green_pin', 'G'],
+      ['blue_pin', 'B'],
+      ['white_pin', 'W'],
+    ]
+    return pins
+      .filter(([option]) => typeof values[option] === 'string' && values[option] !== '')
+      .map(([, channel]) => channel)
+  }
+  const order = Array.isArray(values.color_order) ? values.color_order[0] : values.color_order
+  const letters =
+    typeof order === 'string' ? order.toUpperCase() : kind === 'neopixel' ? 'GRB' : 'RGBW'
+  return (['R', 'G', 'B', 'W'] as const).filter((channel) => letters.includes(channel))
 }
 
 function lowerCasedConfig(value: unknown): Record<string, Record<string, string>> {
@@ -206,6 +248,19 @@ export const usePrinterConfigStore = defineStore('printerConfig', () => {
       isPwm: values.pwm === true,
       scale: finiteNumber(values.scale) ?? 1,
     })),
+  )
+
+  const leds = computed<ConfiguredLed[]>(() =>
+    ledKinds.flatMap((kind) =>
+      sectionsWithPrefix(kind)
+        .filter(([name]) => name !== kind)
+        .map(([name, values]) => ({
+          objectName: name,
+          name: sectionName(name),
+          kind,
+          channels: ledChannels(kind, values),
+        })),
+    ),
   )
 
   const motionLimits = computed<MotionLimits>(() => {
@@ -517,6 +572,7 @@ export const usePrinterConfigStore = defineStore('printerConfig', () => {
     heaterLimits,
     fans,
     outputPins,
+    leds,
     motionLimits,
     minExtrudeTemperature,
     maxExtrudeDistance,

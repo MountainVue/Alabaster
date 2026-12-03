@@ -172,6 +172,38 @@ describe('printer store', () => {
     expect(rpcCall).not.toHaveBeenCalled()
   })
 
+  it('paints an LED chain with only the channels it has, applied at once', async () => {
+    const moonraker = useMoonrakerStore()
+    const rpcCall = vi.spyOn(moonraker, 'rpcCall').mockResolvedValue('ok' as never)
+    const printer = usePrinterStore()
+    const color = { red: 0.4, green: 1.5, blue: 0.123456, white: 0.8 }
+
+    await printer.setLed(
+      {
+        objectName: 'neopixel sequins',
+        name: 'sequins',
+        kind: 'neopixel',
+        channels: ['R', 'G', 'B'],
+      },
+      color,
+    )
+    expect(rpcCall).toHaveBeenLastCalledWith(
+      'printer.gcode.script',
+      { script: 'SET_LED LED="sequins" RED=0.4 GREEN=1 BLUE=0.123 SYNC=0 TRANSMIT=1' },
+      { timeoutMs: null },
+    )
+
+    await printer.setLed(
+      { objectName: 'led lamp', name: 'lamp', kind: 'led', channels: ['W'] },
+      color,
+    )
+    expect(rpcCall).toHaveBeenLastCalledWith(
+      'printer.gcode.script',
+      { script: 'SET_LED LED="lamp" WHITE=0.8 SYNC=0 TRANSMIT=1' },
+      { timeoutMs: null },
+    )
+  })
+
   it('sends a jog at the requested speed in mm/min and refuses an unusable one', async () => {
     const moonraker = useMoonrakerStore()
     const rpcCall = vi.spyOn(moonraker, 'rpcCall').mockResolvedValue('ok' as never)

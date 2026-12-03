@@ -1,7 +1,7 @@
 import { configBoolean } from '@/dashboard/context'
 
 /**
- * The Controls card's two optional sections — each key and default in one
+ * The Controls card's optional sections — each key and default in one
  * place, shared by `ControlsModule.vue` and `ControlsCardSettingsFields.vue`
  * so the two cannot drift. Each pair used to live in both files, and a default
  * changed in one produces a settings row whose checkbox disagrees with the
@@ -9,6 +9,7 @@ import { configBoolean } from '@/dashboard/context'
  */
 export const controlsCardDefaults = {
   showOutputPins: true,
+  showLeds: true,
   showMonitoredFans: true,
 } as const
 

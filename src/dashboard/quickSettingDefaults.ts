@@ -34,7 +34,7 @@ export const movementDefaultQuickKeys = ['showParking', 'showZOffset'] as const
 export const machineDefaultQuickKeys = ['lockDuringPrint'] as const
 
 /** Controls: two sections a printer may have several of and its owner may never use. */
-export const controlsDefaultQuickKeys = ['showOutputPins', 'showMonitoredFans'] as const
+export const controlsDefaultQuickKeys = ['showOutputPins', 'showLeds', 'showMonitoredFans'] as const
 
 /**
  * Macros: the one setting the card had, since its configuration is otherwise a

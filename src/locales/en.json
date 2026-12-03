@@ -1791,6 +1791,9 @@
       "showMonitoredFans": "Show the fans Klipper controls",
       "pinLevel": "Level for {pin}",
       "pinToggle": "Toggle {pin}",
+      "showLeds": "Show LEDs",
+      "ledToggle": "Toggle {led}",
+      "ledColor": "Color of {led}",
       "monitoredFans": "Fans Klipper controls",
       "velocity": "Velocity",
       "velocityUnit": "mm/s",
@@ -2963,6 +2966,15 @@
   "iconPicker": {
     "close": "Close",
     "none": "None"
+  },
+  "ledColorDialog": {
+    "wheel": "Hue and saturation",
+    "brightness": "Brightness",
+    "red": "Red",
+    "green": "Green",
+    "blue": "Blue",
+    "white": "White",
+    "close": "Close"
   },
   "colorPickerDialog": {
     "shade": "Saturation and brightness",

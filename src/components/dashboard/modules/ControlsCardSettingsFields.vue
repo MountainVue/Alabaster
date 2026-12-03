@@ -14,9 +14,9 @@ import { useQuickSettings } from '@/dashboard/quickSettings'
  * `docs/design/settings-surface.md`. `mode` decides which rows show and whether
  * they carry a quick-settings toggle; it never changes what a row does.
  *
- * Both rows hide a whole section, and both sections are ones a printer may have
- * plenty of and their owner may never touch: pins that switch a light nobody
- * drives from here, and fans Klipper runs by itself and only reports.
+ * Every row hides a whole section, and each is one a printer may have plenty
+ * of and their owner may never touch: pins and LEDs that light something
+ * nobody drives from here, and fans Klipper runs by itself and only reports.
  *
  * The motion limits beside these in the pane carry no pin. They are a form with
  * four fields and a submit, which is not a row the card's quick layer can hold
@@ -31,6 +31,7 @@ const quick = useQuickSettings(config, updateConfig, controlsDefaultQuickKeys, (
 // Keys and defaults live in `controlsCardSettings.ts`, shared with the card so
 // a row's checkbox can never disagree with the section it controls.
 const showOutputPins = computed(() => readControlsCardSetting(config.value, 'showOutputPins'))
+const showLeds = computed(() => readControlsCardSetting(config.value, 'showLeds'))
 const showMonitoredFans = computed(() => readControlsCardSetting(config.value, 'showMonitoredFans'))
 </script>
 
@@ -49,6 +50,19 @@ const showMonitoredFans = computed(() => readControlsCardSetting(config.value, '
       :label="t('dashboard.controls.showOutputPins')"
       :shown="quick.isQuick('showOutputPins')"
       @toggle="quick.setQuick('showOutputPins', $event)"
+    />
+  </div>
+
+  <div v-if="quick.visible('showLeds')" class="settings-row">
+    <label class="check-row">
+      <input type="checkbox" :checked="showLeds" @change="updateConfig({ showLeds: !showLeds })" />
+      <span>{{ t('dashboard.controls.showLeds') }}</span>
+    </label>
+    <QuickSettingToggle
+      v-if="mode === 'pane'"
+      :label="t('dashboard.controls.showLeds')"
+      :shown="quick.isQuick('showLeds')"
+      @toggle="quick.setQuick('showLeds', $event)"
     />
   </div>
 

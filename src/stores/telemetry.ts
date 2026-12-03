@@ -140,6 +140,20 @@ export function isOutputPinObject(objectName: string): boolean {
   return objectName.startsWith(outputPinPrefix)
 }
 
+const ledObjectPrefixes = ['led ', 'neopixel ', 'dotstar ', 'pca9533 ', 'pca9632 '] as const
+
+export function isLedObject(objectName: string): boolean {
+  return ledObjectPrefixes.some((prefix) => objectName.startsWith(prefix))
+}
+
+/** One LED's colour, each channel 0..1; a channel the LED lacks reads 0. */
+export interface LedColor {
+  red: number
+  green: number
+  blue: number
+  white: number
+}
+
 interface TimedValue {
   eventtime: number
   value: number
@@ -304,6 +318,12 @@ export const useTelemetryStore = defineStore('telemetry', () => {
   const fans = shallowRef<Record<string, FanReading>>({})
   /** Raw `SET_PIN`-domain value (0..scale) last reported for each output pin. */
   const pins = shallowRef<Record<string, number | null>>({})
+  /**
+   * The first LED of each chain. `SET_LED` without `INDEX` paints the whole
+   * chain one colour, which is the only thing Outputs offers, so the first
+   * stands for the rest.
+   */
+  const leds = shallowRef<Record<string, LedColor>>({})
   const lastEventtime = ref<number | null>(null)
   const temperatureHistory = shallowRef<TemperatureHistoryPoint[]>([])
   const printers = usePrintersStore()
@@ -648,6 +668,18 @@ export const useTelemetryStore = defineStore('telemetry', () => {
     return true
   }
 
+  function mergeLed(objectName: string, update: unknown): boolean {
+    if (!isRecord(update) || !Array.isArray(update.color_data)) return false
+    const first: unknown = update.color_data[0]
+    const channels = Array.isArray(first) ? first : []
+    const channel = (index: number) => finiteNumber(channels[index]) ?? 0
+    leds.value = {
+      ...leds.value,
+      [objectName]: { red: channel(0), green: channel(1), blue: channel(2), white: channel(3) },
+    }
+    return true
+  }
+
   function mergeStatus(status: Record<string, unknown>, eventtime?: number): void {
     let temperatureChanged = false
     let changed = false
@@ -663,7 +695,11 @@ export const useTelemetryStore = defineStore('telemetry', () => {
         changed = mergeFan(objectName, update) || changed
         continue
       }
-      if (isOutputPinObject(objectName)) changed = mergePin(objectName, update) || changed
+      if (isOutputPinObject(objectName)) {
+        changed = mergePin(objectName, update) || changed
+        continue
+      }
+      if (isLedObject(objectName)) changed = mergeLed(objectName, update) || changed
     }
 
     if (!changed || eventtime === undefined || !Number.isFinite(eventtime)) return
@@ -723,11 +759,12 @@ export const useTelemetryStore = defineStore('telemetry', () => {
       const discovered = discoverSensorObjects(result.objects)
       const controllableFans = result.objects.filter(isFanObject)
       const outputPins = result.objects.filter(isOutputPinObject)
+      const ledObjects = result.objects.filter(isLedObject)
       sensorObjects.value = discovered
 
       // Sensors that disappeared from the configuration must not keep reporting
       // their last value as if it were live.
-      const known = new Set([...discovered, ...controllableFans, ...outputPins])
+      const known = new Set([...discovered, ...controllableFans, ...outputPins, ...ledObjects])
       readings.value = Object.fromEntries(
         Object.entries(readings.value).filter(([objectName]) => known.has(objectName)),
       )
@@ -737,10 +774,14 @@ export const useTelemetryStore = defineStore('telemetry', () => {
       pins.value = Object.fromEntries(
         Object.entries(pins.value).filter(([objectName]) => known.has(objectName)),
       )
+      leds.value = Object.fromEntries(
+        Object.entries(leds.value).filter(([objectName]) => known.has(objectName)),
+      )
 
       const selection: PrinterObjectSelection = {}
       for (const objectName of [...discovered, ...controllableFans, ...outputPins])
         selection[objectName] = null
+      for (const objectName of ledObjects) selection[objectName] = ['color_data']
 
       const nextConfiguredSelection = JSON.stringify(selection)
       if (nextConfiguredSelection !== configuredSelection) {
@@ -866,6 +907,7 @@ export const useTelemetryStore = defineStore('telemetry', () => {
     readings.value = {}
     fans.value = {}
     pins.value = {}
+    leds.value = {}
     lastEventtime.value = null
     temperatureHistory.value = []
     heatRecorders.clear()
@@ -936,6 +978,7 @@ export const useTelemetryStore = defineStore('telemetry', () => {
     readings,
     fans,
     pins,
+    leds,
     sensors,
     hotend,
     bed,

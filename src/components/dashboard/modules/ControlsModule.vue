@@ -1,22 +1,30 @@
 <script setup lang="ts">
-import { computed, reactive, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import AppIcon from '@/components/AppIcon.vue'
 import AppOutputRow from '@/components/AppOutputRow.vue'
 import AppSlider from '@/components/AppSlider.vue'
+import LedColorDialog from '@/components/LedColorDialog.vue'
 import AppDashboardModule from '@/components/dashboard/AppDashboardModule.vue'
 import ControlsQuickSettings from '@/components/dashboard/modules/ControlsQuickSettings.vue'
 import { readControlsCardSetting } from '@/components/dashboard/modules/controlsCardSettings'
 import { outputIcon, type OutputKind } from '@/components/dashboard/modules/controlsIcons'
+import {
+  defaultLedColor,
+  isLedOn,
+  ledOff,
+  ledSwatchColor,
+} from '@/components/dashboard/modules/outputLeds'
 import { configStringMap, useDashboardModule } from '@/dashboard/context'
 import { usePrinterStore } from '@/stores/printer'
 import {
   usePrinterConfigStore,
   type ConfiguredFan,
+  type ConfiguredLed,
   type ConfiguredOutputPin,
 } from '@/stores/printerConfig'
-import { useTelemetryStore } from '@/stores/telemetry'
+import { useTelemetryStore, type LedColor } from '@/stores/telemetry'
 
 const { locale, t } = useI18n({ useScope: 'global' })
 const printer = usePrinterStore()
@@ -29,6 +37,7 @@ const pinDrafts = reactive<Record<string, number>>({})
 // Keys and defaults live in `controlsCardSettings.ts`, shared with the
 // settings rows so the two cannot drift.
 const showOutputPins = computed(() => readControlsCardSetting(config.value, 'showOutputPins'))
+const showLeds = computed(() => readControlsCardSetting(config.value, 'showLeds'))
 const showMonitoredFans = computed(() => readControlsCardSetting(config.value, 'showMonitoredFans'))
 
 const integerFormatter = computed(
@@ -41,6 +50,7 @@ const controllableFans = computed(() =>
 )
 const monitoredFans = computed(() => printerConfig.fans.filter((fan) => fan.kind === 'monitored'))
 const hasPinsShown = computed(() => showOutputPins.value && printerConfig.outputPins.length > 0)
+const hasLedsShown = computed(() => showLeds.value && printerConfig.leds.length > 0)
 const hasFansShown = computed(() => showMonitoredFans.value && monitoredFans.value.length > 0)
 
 // Keyed by objectName, read and written by ControlsSettingsPane.vue's own
@@ -135,6 +145,73 @@ function setPinState(pin: ConfiguredOutputPin, isOn: boolean): void {
   pinDrafts[pin.objectName] = next
   void printer.setOutputPin(pin.objectName, next)
 }
+
+/**
+ * The last colour each LED was seen lit in, so switching it back on returns
+ * the colour it was switched off from rather than plain white. Kept for the
+ * session only: Klipper itself forgets it at a restart.
+ */
+const lastLitLedColors = reactive<Record<string, LedColor>>({})
+
+watch(
+  () => telemetry.leds,
+  (colors) => {
+    for (const [objectName, color] of Object.entries(colors)) {
+      if (isLedOn(color)) lastLitLedColors[objectName] = color
+    }
+  },
+  { immediate: true },
+)
+
+function ledColor(led: ConfiguredLed): LedColor | undefined {
+  return telemetry.leds[led.objectName]
+}
+
+function litLedColor(led: ConfiguredLed): LedColor {
+  const current = ledColor(led)
+  if (isLedOn(current) && current) return current
+  return lastLitLedColors[led.objectName] ?? defaultLedColor(led)
+}
+
+function setLedState(led: ConfiguredLed, isOn: boolean): void {
+  void printer.setLed(led, isOn ? litLedColor(led) : ledOff)
+}
+
+const ledPickerTarget = ref<ConfiguredLed | null>(null)
+/** Fixed when the dialog opens, so live colour reports never move what is being dragged. */
+const ledPickerInitial = ref<LedColor>(ledOff)
+
+function openLedPicker(led: ConfiguredLed): void {
+  ledPickerInitial.value = litLedColor(led)
+  ledPickerTarget.value = led
+}
+
+/**
+ * The colour dialog sends every change as it happens, which a drag produces
+ * far faster than Klipper answers. One `SET_LED` per LED is in flight at a
+ * time and only the newest colour waits behind it, so the LED follows the
+ * pointer at the printer's own pace and the last position is never dropped.
+ */
+const pendingLedColors = new Map<string, { led: ConfiguredLed; color: LedColor }>()
+const sendingLeds = new Set<string>()
+
+async function sendLedColor(led: ConfiguredLed, color: LedColor): Promise<void> {
+  pendingLedColors.set(led.objectName, { led, color })
+  if (sendingLeds.has(led.objectName)) return
+  sendingLeds.add(led.objectName)
+  try {
+    for (
+      let next = pendingLedColors.get(led.objectName);
+      next;
+      next = pendingLedColors.get(led.objectName)
+    ) {
+      pendingLedColors.delete(led.objectName)
+      await printer.setLed(next.led, next.color)
+    }
+  } finally {
+    sendingLeds.delete(led.objectName)
+  }
+}
 </script>
 
 <template>
@@ -159,7 +236,10 @@ function setPinState(pin: ConfiguredOutputPin, isOn: boolean): void {
       name-plus-control div) collapse `AppSlider`'s two-row anatomy into one
       row if applied there too — see the `.output-row` comment in main.css.
     -->
-    <div v-if="controllableFans.length > 0 || hasPinsShown || hasFansShown" class="grid">
+    <div
+      v-if="controllableFans.length > 0 || hasPinsShown || hasLedsShown || hasFansShown"
+      class="grid"
+    >
       <AppSlider
         v-for="(fan, index) in controllableFans.map((fan) => ({
           ...fan,
@@ -169,7 +249,10 @@ function setPinState(pin: ConfiguredOutputPin, isOn: boolean): void {
         class="output-row"
         :class="{
           'output-row--flush':
-            index === controllableFans.length - 1 && !hasPinsShown && !hasFansShown,
+            index === controllableFans.length - 1 &&
+            !hasPinsShown &&
+            !hasLedsShown &&
+            !hasFansShown,
         }"
         :label="fanLabel(fan)"
         :label-icon="fan.icon ?? undefined"
@@ -207,7 +290,8 @@ function setPinState(pin: ConfiguredOutputPin, isOn: boolean): void {
             v-if="pin.isPwm"
             class="pin-row"
             :class="{
-              'pin-row--flush': index === printerConfig.outputPins.length - 1 && !hasFansShown,
+              'pin-row--flush':
+                index === printerConfig.outputPins.length - 1 && !hasLedsShown && !hasFansShown,
             }"
           >
             <AppIcon v-if="pin.icon" :name="pin.icon" class="pin-row__icon" aria-hidden="true" />
@@ -232,7 +316,8 @@ function setPinState(pin: ConfiguredOutputPin, isOn: boolean): void {
             toggle
             class="output-row"
             :class="{
-              'output-row--flush': index === printerConfig.outputPins.length - 1 && !hasFansShown,
+              'output-row--flush':
+                index === printerConfig.outputPins.length - 1 && !hasLedsShown && !hasFansShown,
             }"
             :label="pin.name.replace(/[_-]+/g, ' ')"
             :icon="pin.icon ?? undefined"
@@ -242,6 +327,37 @@ function setPinState(pin: ConfiguredOutputPin, isOn: boolean): void {
             @update:model-value="(isOn) => setPinState(pin, isOn)"
           />
         </template>
+      </template>
+
+      <template v-if="hasLedsShown">
+        <AppOutputRow
+          v-for="(led, index) in printerConfig.leds.map((led) => ({
+            ...led,
+            icon: iconFor(led.objectName, 'led'),
+          }))"
+          :key="led.objectName"
+          toggle
+          class="output-row"
+          :class="{
+            'output-row--flush': index === printerConfig.leds.length - 1 && !hasFansShown,
+          }"
+          :label="led.name.replace(/[_-]+/g, ' ')"
+          :icon="led.icon ?? undefined"
+          :aria-label="t('dashboard.controls.ledToggle', { led: led.name })"
+          :model-value="isLedOn(ledColor(led))"
+          :disabled="printer.lockedCommands.pin"
+          @update:model-value="(isOn) => setLedState(led, isOn)"
+        >
+          <button
+            type="button"
+            class="led-swatch"
+            :style="{ '--swatch': ledSwatchColor(ledColor(led) ?? ledOff) }"
+            :aria-label="t('dashboard.controls.ledColor', { led: led.name })"
+            :title="t('dashboard.controls.ledColor', { led: led.name })"
+            :disabled="printer.lockedCommands.pin"
+            @click="openLedPicker(led)"
+          />
+        </AppOutputRow>
       </template>
 
       <template v-if="hasFansShown">
@@ -266,5 +382,17 @@ function setPinState(pin: ConfiguredOutputPin, isOn: boolean): void {
         />
       </template>
     </div>
+
+    <LedColorDialog
+      :open="ledPickerTarget !== null"
+      :title="ledPickerTarget?.name.replace(/[_-]+/g, ' ') ?? ''"
+      :icon="
+        ledPickerTarget ? (iconFor(ledPickerTarget.objectName, 'led') ?? undefined) : undefined
+      "
+      :channels="ledPickerTarget?.channels ?? []"
+      :initial-value="ledPickerInitial"
+      @change="(color) => ledPickerTarget && sendLedColor(ledPickerTarget, color)"
+      @close="ledPickerTarget = null"
+    />
   </AppDashboardModule>
 </template>

@@ -327,7 +327,7 @@ shortcuts can be turned off from the settings pane.
 
 ## Controls
 
-The Controls card shows fans and output pins.
+The Controls card shows fans, output pins, and LEDs.
 
 - **Part fan** and every other controllable fan.
 - **Fans Klipper controls**: Fans Klipper drives itself are shown
@@ -335,10 +335,16 @@ The Controls card shows fans and output pins.
   override it.
 - **Output pins**: Shown as toggles or levels, depending on how each pin is
   configured.
+- **LEDs**: Neopixel, dotstar, PCA9533/PCA9632 and plain `[led]` lights.
+  The switch turns one off and back on in the color it had before. The
+  swatch beside it shows the color the LED is giving off now. Click it for a
+  color wheel with brightness and white sliders, and exact red, green, blue
+  and white values. The LED takes the new color when you release a slider or
+  enter a value, with nothing to confirm. A color applies to the whole chain.
 
 ### Giving an output an icon
 
-Under **Icons** in the card's settings, each fan and pin can carry one of
+Under **Icons** in the card's settings, each fan, pin, and LED can carry one of
 five icons: **Fan**, **Light**, **Probe**, **Temperature**, or **Power**. A
 row can also have no icon.
 
@@ -346,8 +352,9 @@ An output pin's name is whatever it is called in `printer.cfg`. A list of
 pins named things like `output_pin caselight` is hard to scan; icons make
 each row identifiable at a glance.
 
-A fan starts out with a fan icon by default. A pin starts out with no icon,
-since a pin can control anything and guessing its function was often wrong.
+A fan starts out with a fan icon by default, and an LED with a light. A pin
+starts out with no icon, since a pin can control anything and guessing its
+function was often wrong.
 Any row, including a fan, can be set to no icon.
 
 ## Machine

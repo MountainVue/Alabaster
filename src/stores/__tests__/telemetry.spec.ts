@@ -173,6 +173,51 @@ describe('telemetry store', () => {
     expect(telemetry.temperatureHistory.at(-1)?.values.extruder).toBe(210.4)
   })
 
+  it('subscribes to each LED chain and keeps the colour of its first LED', async () => {
+    const moonraker = useMoonrakerStore()
+    let statusHandler: NotificationHandler | undefined
+    const setSubscription = vi
+      .spyOn(moonraker, 'setObjectSubscription')
+      .mockResolvedValue(undefined)
+    vi.spyOn(moonraker, 'rpcCall').mockResolvedValue({
+      objects: ['neopixel sequins', 'led case', 'gcode_macro LED_ON'],
+    } as never)
+    vi.spyOn(moonraker, 'onObjectSnapshot').mockImplementation(() => () => undefined)
+    vi.spyOn(moonraker, 'onNotification').mockImplementation((method, handler) => {
+      if (method === 'notify_status_update') statusHandler = handler
+      return () => undefined
+    })
+
+    const telemetry = useTelemetryStore()
+    telemetry.start()
+    await telemetry.discoverSensors()
+
+    expect(setSubscription).toHaveBeenCalledWith('alabaster.telemetry', {
+      'neopixel sequins': ['color_data'],
+      'led case': ['color_data'],
+    })
+
+    statusHandler?.({
+      jsonrpc: '2.0',
+      method: 'notify_status_update',
+      params: [
+        {
+          'neopixel sequins': {
+            color_data: [
+              [0.4, 0.2, 1, 0],
+              [0, 0, 0, 0],
+            ],
+          },
+          'led case': { color_data: [[0, 0, 0]] },
+        },
+        5,
+      ],
+    })
+
+    expect(telemetry.leds['neopixel sequins']).toEqual({ red: 0.4, green: 0.2, blue: 1, white: 0 })
+    expect(telemetry.leds['led case']).toEqual({ red: 0, green: 0, blue: 0, white: 0 })
+  })
+
   /*
    * A reload used to stare at an empty plot for five minutes while it earned
    * its history back. Moonraker was recording the whole time — including while

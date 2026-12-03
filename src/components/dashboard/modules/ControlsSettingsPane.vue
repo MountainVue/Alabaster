@@ -28,7 +28,7 @@ import { usePrinterConfigStore } from '@/stores/printerConfig'
  * revisited, the same reasoning that already leaves Bed mesh's thresholds
  * and Console's line count without one.
  *
- * Lists every fan and pin regardless of `showOutputPins`/`showMonitoredFans`
+ * Lists every fan, pin and LED regardless of the card's section toggles
  * — hiding a section from the card is not the same as not wanting its icon
  * configured for whenever it comes back, and Temperatures' own sensor-color
  * section makes the same choice (gated only on sensors existing at all, not
@@ -61,6 +61,12 @@ const iconRows = computed<IconRow[]>(() => {
       label: pin.name.replace(/[_-]+/g, ' '),
       kind: 'pin' as const,
       icon: outputIcon(pin.objectName, 'pin', overrides),
+    })),
+    ...printerConfig.leds.map((led) => ({
+      objectName: led.objectName,
+      label: led.name.replace(/[_-]+/g, ' '),
+      kind: 'led' as const,
+      icon: outputIcon(led.objectName, 'led', overrides),
     })),
   ]
 })

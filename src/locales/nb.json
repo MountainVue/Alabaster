@@ -1791,6 +1791,9 @@
       "showMonitoredFans": "Vis viftene Klipper styrer",
       "pinLevel": "Nivå for {pin}",
       "pinToggle": "Slå {pin} av eller på",
+      "showLeds": "Vis LED-er",
+      "ledToggle": "Slå {led} av eller på",
+      "ledColor": "Farge på {led}",
       "monitoredFans": "Vifter Klipper styrer",
       "velocity": "Hastighet",
       "velocityUnit": "mm/s",
@@ -2963,6 +2966,15 @@
   "iconPicker": {
     "close": "Lukk",
     "none": "Ingen"
+  },
+  "ledColorDialog": {
+    "wheel": "Fargetone og metning",
+    "brightness": "Lysstyrke",
+    "red": "Rød",
+    "green": "Grønn",
+    "blue": "Blå",
+    "white": "Hvit",
+    "close": "Lukk"
   },
   "colorPickerDialog": {
     "shade": "Metning og lysstyrke",

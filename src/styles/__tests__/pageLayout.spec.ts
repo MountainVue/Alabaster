@@ -267,7 +267,9 @@ describe('page layout contract', () => {
     expect(host).toContain('name="processor"')
     expect(host).toContain('name="ram"')
     expect(styles).toContain('.machine-meter__track')
-    expect(styles).not.toContain('conic-gradient(')
+    // The LED colour wheel is a picker, not a gauge, and the one rule allowed one.
+    const withoutColorWheel = styles.replace(/\.led-color-dialog__wheel \{[^}]*\}/, '')
+    expect(withoutColorWheel).not.toContain('conic-gradient(')
     expect(english).toContain('"memory": "Memory"')
   })
 

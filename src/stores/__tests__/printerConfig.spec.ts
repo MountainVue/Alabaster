@@ -286,6 +286,41 @@ describe('printer configuration store', () => {
     ])
   })
 
+  it('discovers LEDs with only the channels each one drives', async () => {
+    mockQuery({
+      eventtime: 1,
+      status: {
+        configfile: {
+          settings: {
+            ...settings,
+            'neopixel sequins': { pin: 'PB0', chain_count: 10, color_order: ['GRBW'] },
+            'neopixel strip': { pin: 'PB1', chain_count: 30, color_order: ['GRB'] },
+            'dotstar ring': { data_pin: 'PA1', clock_pin: 'PA2' },
+            'led case': { red_pin: 'PC1', green_pin: 'PC2', blue_pin: 'PC3' },
+            'led lamp': { white_pin: 'PC4' },
+            'pca9533 status': {},
+            'pca9632 bar': { color_order: 'RGB' },
+          },
+        },
+      },
+    })
+    const printerConfig = usePrinterConfigStore()
+    await printerConfig.refresh()
+
+    expect(
+      printerConfig.leds.map(({ objectName, channels }) => [objectName, channels.join('')]),
+    ).toEqual([
+      ['led case', 'RGB'],
+      ['led lamp', 'W'],
+      ['neopixel sequins', 'RGBW'],
+      ['neopixel strip', 'RGB'],
+      ['dotstar ring', 'RGB'],
+      ['pca9533 status', 'RGBW'],
+      ['pca9632 bar', 'RGB'],
+    ])
+    expect(printerConfig.leds[2]).toMatchObject({ name: 'sequins', kind: 'neopixel' })
+  })
+
   it('falls back to safe defaults when the query fails', async () => {
     const moonraker = useMoonrakerStore()
     vi.spyOn(moonraker, 'rpcCall').mockRejectedValue(new Error('offline'))

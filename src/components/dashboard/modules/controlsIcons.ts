@@ -18,7 +18,7 @@ export const outputIconTokens = [
 
 export type OutputIconToken = (typeof outputIconTokens)[number]
 
-export type OutputKind = 'fan' | 'pin'
+export type OutputKind = 'fan' | 'pin' | 'led'
 
 function isOutputIconToken(value: unknown): value is OutputIconToken {
   return typeof value === 'string' && (outputIconTokens as readonly string[]).includes(value)
@@ -40,10 +40,12 @@ const NONE_ICON = 'none'
  * read as "this switches power" for every unconfigured pin regardless of
  * what it actually is, which guessed wrong more often than it helped. No
  * default is a truer starting point, and the picker (`IconPickerDialog`'s
- * `allowNone`) lets any row, fan included, opt in or out of one.
+ * `allowNone`) lets any row, fan included, opt in or out of one. An LED is
+ * always a light, so it starts as one.
  */
 export function defaultOutputIcon(kind: OutputKind): OutputIconToken | null {
-  return kind === 'fan' ? 'fan' : null
+  if (kind === 'fan') return 'fan'
+  return kind === 'led' ? 'bulb' : null
 }
 
 /**

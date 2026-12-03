@@ -84,7 +84,7 @@ History without the history component, Configuration without a
 `config_path`.
 
 Step 4 fills the dashboard: every heater, temperature sensor, temperature
-fan, controllable fan, output pin, macro, motion limit, and the bed mesh.
+fan, controllable fan, output pin, LED, macro, motion limit, and the bed mesh.
 Alabaster discovers all of these from the printer; you do not configure them.
 
 ## Losing and regaining the connection

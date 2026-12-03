@@ -26,10 +26,15 @@ import { useConsoleStore } from '@/stores/console'
 import { useDashboardLayoutStore } from '@/stores/dashboardLayout'
 import { useMoonrakerStore } from '@/stores/moonraker'
 import { usePrintersStore } from '@/stores/printers'
-import { useTelemetryStore } from '@/stores/telemetry'
+import { useTelemetryStore, type LedColor } from '@/stores/telemetry'
 import { useToastsStore } from '@/stores/toasts'
 // Discovery owns which methods exist; this store owns the command each one sends.
-import { usePrinterConfigStore, type LevelingMethod } from '@/stores/printerConfig'
+import {
+  usePrinterConfigStore,
+  type ConfiguredLed,
+  type LedChannel,
+  type LevelingMethod,
+} from '@/stores/printerConfig'
 import { isRecord } from '@/utils/records'
 
 const printerSubscriptionKey = 'alabaster.printer'
@@ -1593,6 +1598,30 @@ export const usePrinterStore = defineStore('printer', () => {
     return sendGcode(`SET_PIN PIN=${pinName} VALUE=${Number(value.toFixed(3))}`, 'pin')
   }
 
+  /**
+   * Paints a whole LED chain one colour. Only the channels the LED has are
+   * named, since Klipper rejects none but a white value sent to an RGB strip
+   * reads as a setting that did something. `SYNC=0` applies it at once rather
+   * than behind queued moves, the way a light switch is expected to behave.
+   */
+  function setLed(led: ConfiguredLed, color: LedColor): Promise<boolean> {
+    const parameters: Record<LedChannel, [string, number]> = {
+      R: ['RED', color.red],
+      G: ['GREEN', color.green],
+      B: ['BLUE', color.blue],
+      W: ['WHITE', color.white],
+    }
+    const values = led.channels.map((channel) => parameters[channel])
+    if (values.some(([, value]) => !Number.isFinite(value))) return Promise.resolve(false)
+    const assignments = values.map(
+      ([name, value]) => `${name}=${Number(Math.min(1, Math.max(0, value)).toFixed(3))}`,
+    )
+    return sendGcode(
+      ['SET_LED', `LED="${led.name}"`, ...assignments, 'SYNC=0', 'TRANSMIT=1'].join(' '),
+      'pin',
+    )
+  }
+
   function setVelocityLimits(limits: {
     velocity?: number
     accel?: number
@@ -1916,6 +1945,7 @@ export const usePrinterStore = defineStore('printer', () => {
     setFanSpeed,
     setGenericFanSpeed,
     setOutputPin,
+    setLed,
     setSpeedFactor,
     setExtrusionFactor,
     setVelocityLimits,
