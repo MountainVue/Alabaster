@@ -58,6 +58,8 @@ export const confirmationKeys = [
   'farmCancelPrint',
   'farmPowerOff',
   'farmStartPrint',
+  'cameraPausePrint',
+  'cameraCancelPrint',
   'deleteUser',
   'regenerateApiKey',
   'openLargeGcodeFile',
@@ -91,6 +93,8 @@ export const printInterruptingKeys = [
   'excludeObject',
   'farmCancelPrint',
   'farmPowerOff',
+  'cameraPausePrint',
+  'cameraCancelPrint',
 ] as const satisfies readonly ConfirmationKey[]
 
 export type ConfirmationGroup = 'printInterrupting'

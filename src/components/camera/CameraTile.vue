@@ -379,7 +379,11 @@ async function toggleFullscreen(): Promise<void> {
     ref="root"
     class="camera-tile"
     :class="{ 'camera-tile--contain': fit === 'contain', 'camera-tile--failed': showsFailure }"
-    :style="{ aspectRatio: boxAspectRatio === null ? undefined : String(boxAspectRatio) }"
+    :style="
+      boxAspectRatio === null
+        ? undefined
+        : { aspectRatio: String(boxAspectRatio), '--camera-aspect': String(boxAspectRatio) }
+    "
   >
     <div class="camera-tile__frame" :style="frameStyle">
       <component

@@ -246,7 +246,21 @@ export interface MoonrakerWebcamExtraData {
    * written beside it for exactly that reason. See `features/camera/crosshair.ts`.
    */
   alabasterCrosshairColor?: string
+  /**
+   * The Outpost device whose hardware controls belong to this camera: Outpost's
+   * opaque device ID, chosen by the owner and never inferred from the stream
+   * URL, or null once the owner has unlinked it. See ADR 0013.
+   */
+  alabasterOutpostDevice?: string | null
   [key: string]: unknown
+}
+
+/** One process registered with Moonraker as an agent (`server.extensions.list`). */
+export interface MoonrakerAgentInfo {
+  name: string
+  version: string
+  type: string
+  url: string
 }
 
 /**
@@ -959,6 +973,19 @@ export interface MoonrakerRpcMethods {
   'server.webcams.test': {
     params: { uid: string } | { name: string }
     result: MoonrakerWebcamTestResult
+  }
+  'server.extensions.list': {
+    params: undefined
+    result: { agents: MoonrakerAgentInfo[] }
+  }
+  /**
+   * Relays a call to a connected agent and returns its answer verbatim; the
+   * result's shape is the agent's own contract. An agent's error arrives as
+   * `MoonrakerRpcError.data` only on the websocket — the HTTP form drops it.
+   */
+  'server.extensions.request': {
+    params: { agent: string; method: string; arguments?: Record<string, unknown> | null }
+    result: unknown
   }
   'server.announcements.list': {
     params: { include_dismissed?: boolean }

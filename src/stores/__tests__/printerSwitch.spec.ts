@@ -5,6 +5,7 @@ import { nextTick } from 'vue'
 import type { NotificationHandler, ObjectSnapshotHandler } from '@/services/moonraker'
 import { useAvailabilityStore } from '@/stores/availability'
 import { useBedMeshStore } from '@/stores/bedMesh'
+import { useCameraControlsStore } from '@/stores/cameraControls'
 import { useConsoleStore } from '@/stores/console'
 import { useEndstopsStore } from '@/stores/endstops'
 import { useAnnouncementsStore } from '@/stores/announcements'
@@ -18,6 +19,7 @@ import { useMachineSystemStore } from '@/stores/machineSystem'
 import { useMacrosStore } from '@/stores/macros'
 import { useMaintenanceStore } from '@/stores/maintenance'
 import { useMoonrakerStore } from '@/stores/moonraker'
+import { useOutpostStore } from '@/stores/outpost'
 import { usePrinterStore } from '@/stores/printer'
 import { usePrinterConfigStore } from '@/stores/printerConfig'
 import { usePrintersStore } from '@/stores/printers'
@@ -274,6 +276,8 @@ describe('switching to another printer', () => {
     const devicePower = useDevicePowerStore()
     const announcements = useAnnouncementsStore()
     const shakeTune = useShakeTuneStore()
+    const outpost = useOutpostStore()
+    const cameraControls = useCameraControlsStore()
     for (const store of [
       printerConfig,
       macros,
@@ -291,6 +295,8 @@ describe('switching to another printer', () => {
       devicePower,
       announcements,
       shakeTune,
+      outpost,
+      cameraControls,
     ]) {
       store.start()
     }
@@ -380,6 +386,15 @@ describe('switching to another printer', () => {
         url: '',
       },
     ]
+    outpost.info = { name: 'outpost', protocol: 1, instance: 'a' } as never
+    cameraControls.devices = [{ id: 'by-id:camera-a' } as never]
+    cameraControls.controls['by-id:camera-a'] = { payload: null, stale: false, reason: null }
+    cameraControls.writes['by-id:camera-a gain'] = {
+      value: 1,
+      status: 'failed',
+      reason: null,
+      observed: null,
+    }
 
     moonraker.connect('printer-b.local:7125')
 
@@ -393,6 +408,12 @@ describe('switching to another printer', () => {
     expect(jobQueue.jobs).toEqual([])
     expect(jobQueue.queueState).toBe('ready')
     expect(webcams.webcams).toEqual([])
+    // Another host may run a different Outpost or none, and its cameras are
+    // other hardware.
+    expect(outpost.info).toBeNull()
+    expect(cameraControls.devices).toEqual([])
+    expect(cameraControls.controls).toEqual({})
+    expect(cameraControls.writes).toEqual({})
     expect(gcodeFiles.currentPath).toBe('')
     expect(gcodeFiles.selectedPath).toBeNull()
     // A binary readiness check and a failed process are both facts about the

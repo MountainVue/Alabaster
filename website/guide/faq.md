@@ -43,6 +43,7 @@ does not have, instead of showing them empty:
 
 | Missing page  | What it needs                          |
 | ------------- | -------------------------------------- |
+| Camera        | At least one camera switched on.       |
 | Print files   | A registered `gcodes` file root.       |
 | History       | Moonraker's `history` component.       |
 | Timelapse     | The timelapse component installed.     |

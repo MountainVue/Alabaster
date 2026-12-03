@@ -68,6 +68,15 @@ and size. The fields shown depend on the streaming service you choose, so you
 only see controls that apply. A live preview appears beside the form while you
 set it up.
 
+With [Outpost](https://github.com/MountainVue/Outpost) installed on the
+printer, the same editor also adjusts a USB camera's own settings: exposure,
+focus, white balance, brightness, contrast, and whatever else the camera
+offers. Pick the camera's device once; the link is saved with the camera.
+Each change goes to the camera as you make it, so the preview shows the result
+and everyone watching that camera sees it too. These settings are not part of
+Save or Cancel. A value the camera sets itself, such as exposure time in an
+automatic mode, is shown but locked, with the mode that controls it.
+
 Toggle a camera on or off from its row. Every Camera dashboard module respects
 this switch. A camera declared directly in `moonraker.conf` is shown but not
 editable, because Moonraker does not allow changing it.
@@ -238,16 +247,20 @@ cannot be withdrawn; the emergency stop clears them all.
 ## Confirmations
 
 This card lists every confirmation dialog in Alabaster, grouped by area:
-Power, Interrupting an active print, Bed mesh, Console, Configuration,
-History, Machine, Cameras, Printers, Accounts, G-code viewer, Timelapse, and
-Backup and sync.
+Power, Interrupting an active print, Farm, Camera page, Bed mesh,
+Calibration, Dashboard, Console, Configuration, History, Machine, Cameras,
+Printers, Accounts, G-code viewer, Timelapse, and Backup and sync.
 
-Check a box to skip that dialog from now on. There are thirty-two
-confirmations in total:
+Check a box to skip that dialog from now on. There are forty confirmations in
+total:
 
 - Emergency stop, reboot host, shut down host
 - Restart Klipper, firmware restart, clear the job queue, exclude an object
-- Delete a mesh profile
+- Cancel a print, switch a printer off, or start a print from the Farm page
+- Pause or cancel a print from the Camera page
+- Delete a mesh profile, forget a logged calibration run
+- Clear the nonlinear pressure advance readings
+- Delete a saved dashboard layout
 - Clear the console, clear command history
 - Discard changes to a file, save all, discard all, save all and restart
 - Delete a file or folder, open an unsupported file, create a missing include
@@ -263,9 +276,11 @@ confirmations in total:
 - Import settings, reset settings, forget synced data
 
 **Interrupting an active print** has one switch for the whole group, because
-the four dialogs it covers share one decision: whether to be asked before
-something ends the running job. These dialogs appear only while a job is
-loaded. With nothing running, each action goes ahead without a prompt.
+the dialogs it covers share one decision: whether to be asked before
+something interrupts the running job. Besides its own four rows, the switch
+also covers the Farm page's cancel and power off, and the Camera page's pause
+and cancel. These dialogs appear only while a job is loaded. With nothing
+running, each action goes ahead without a prompt.
 
 One switch on this page works the other way and has its own section: **Ask
 before starting a print while a maintenance interval is overdue** adds a

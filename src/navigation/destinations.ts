@@ -10,6 +10,7 @@ import type { AppIconName } from '@/components/AppIcon.vue'
 export type NavigationDestinationName =
   | 'farm'
   | 'overview'
+  | 'camera'
   | 'printFiles'
   | 'gcodeViewer'
   | 'history'
@@ -44,6 +45,8 @@ export interface DestinationCapability {
   component?: string
   /** A Klipper config section that must exist, from `usePrinterConfigStore`. */
   configSection?: string
+  /** At least one enabled camera in Moonraker's webcam database. */
+  camera?: boolean
 }
 
 export interface NavigationDestination {
@@ -117,17 +120,30 @@ const destinations: readonly NavigationDestination[] = [
     mobile: 'bar',
   },
   {
+    name: 'camera',
+    labelKey: 'navigation.camera',
+    icon: 'camera',
+    /*
+     * Directly after Overview: watching a print is the dashboard's own job at
+     * a size no card can give it. Without a camera the page has nothing to
+     * show, so the destination does not exist.
+     */
+    capability: { camera: true },
+    position: 30,
+    mobile: 'overflow',
+  },
+  {
     name: 'console',
     labelKey: 'navigation.console',
     icon: 'console',
-    position: 30,
+    position: 40,
     mobile: 'bar',
   },
   {
     name: 'calibration',
     labelKey: 'navigation.calibration',
     icon: 'controls',
-    position: 40,
+    position: 50,
     mobile: 'overflow',
   },
   {
@@ -136,7 +152,7 @@ const destinations: readonly NavigationDestination[] = [
     icon: 'jobs',
     // Nothing to browse without the root that holds the files.
     capability: { root: 'gcodes' },
-    position: 50,
+    position: 60,
     mobile: 'bar',
   },
   {
@@ -146,14 +162,14 @@ const destinations: readonly NavigationDestination[] = [
     // Moonraker records nothing without the component, so the page would be a
     // permanently empty list on an instance that has it switched off.
     capability: { component: 'history' },
-    position: 60,
+    position: 70,
     mobile: 'bar',
   },
   {
     name: 'gcodeViewer',
     labelKey: 'navigation.gcodeViewer',
     icon: 'viewer',
-    position: 70,
+    position: 80,
     mobile: 'overflow',
   },
   {
@@ -162,7 +178,7 @@ const destinations: readonly NavigationDestination[] = [
     icon: 'timelapse',
     // The component is a separate install; without it the root does not exist.
     capability: { component: 'timelapse' },
-    position: 80,
+    position: 90,
     mobile: 'overflow',
   },
   {
@@ -172,21 +188,21 @@ const destinations: readonly NavigationDestination[] = [
     // Moonraker only registers the config root when `config_path` is set, and
     // the workspace can do nothing without it.
     capability: { root: 'config' },
-    position: 90,
+    position: 100,
     mobile: 'overflow',
   },
   {
     name: 'machine',
     labelKey: 'navigation.machine',
     icon: 'machine',
-    position: 100,
+    position: 110,
     mobile: 'overflow',
   },
   {
     name: 'settings',
     labelKey: 'navigation.settings',
     icon: 'gears',
-    position: 110,
+    position: 120,
     mobile: 'overflow',
   },
 ]
@@ -216,6 +232,8 @@ export interface MachineCapabilities {
   hasRoot: (root: string) => boolean
   hasComponent: (component: string) => boolean
   hasConfigSection: (section: string) => boolean
+  /** Whether Moonraker lists at least one enabled camera. Absent means none. */
+  hasCamera?: () => boolean
   /** How many printers this browser has saved. Absent means one, the historical case. */
   savedPrinters?: number
 }
@@ -233,10 +251,11 @@ export function isDestinationSupported(
   destination: NavigationDestination,
   capabilities: MachineCapabilities,
 ): boolean {
-  const { root, component, configSection } = destination.capability ?? {}
+  const { root, component, configSection, camera } = destination.capability ?? {}
   if (root !== undefined && !capabilities.hasRoot(root)) return false
   if (component !== undefined && !capabilities.hasComponent(component)) return false
   if (configSection !== undefined && !capabilities.hasConfigSection(configSection)) return false
+  if (camera === true && !(capabilities.hasCamera?.() ?? false)) return false
   if (
     destination.requiresSavedPrinters !== undefined &&
     (capabilities.savedPrinters ?? 1) < destination.requiresSavedPrinters
@@ -254,10 +273,10 @@ export function isDestinationSupported(
  * second one is the one nobody updates when a third condition arrives.
  *
  * `showUnsupported` is the override in Settings for looking at a page on a
- * machine that cannot fill it: it answers yes for every root, component, and
- * config section. It never reaches the saved-printers requirement, which is a
- * fact about this browser rather than the printer, or a destination the user
- * has hidden.
+ * machine that cannot fill it: it answers yes for every root, component,
+ * config section and camera. It never reaches the saved-printers requirement,
+ * which is a fact about this browser rather than the printer, or a destination
+ * the user has hidden.
  */
 export function isDestinationVisible(
   destination: NavigationDestination,
@@ -271,6 +290,7 @@ export function isDestinationVisible(
         hasRoot: () => true,
         hasComponent: () => true,
         hasConfigSection: () => true,
+        hasCamera: () => true,
       }
     : capabilities
   if (!isDestinationSupported(destination, effective)) return false

@@ -54,6 +54,7 @@ import { printerDisplayLabel, printerHost, usePrintersStore } from '@/stores/pri
 import { usePrinterConfigStore } from '@/stores/printerConfig'
 import { useServerCapabilitiesStore } from '@/stores/serverCapabilities'
 import { useServerWarningsStore, type ServerNotice } from '@/stores/serverWarnings'
+import { useWebcamsStore } from '@/stores/webcams'
 
 const { t, locale } = useI18n({ useScope: 'global' })
 // Only Settings reads the rest of this composable's return value, but the
@@ -115,6 +116,7 @@ const machineFiles = useMachineFilesStore()
 const manualProbe = useManualProbeStore()
 const bedScrews = useBedScrewsStore()
 const printerConfig = usePrinterConfigStore()
+const webcams = useWebcamsStore()
 const printers = usePrintersStore()
 const moonraker = useMoonrakerStore()
 
@@ -273,6 +275,7 @@ const supportedDestinations = computed(() =>
         hasRoot: (root) => serverCapabilities.hasRoot(root),
         hasComponent: (component) => serverCapabilities.hasComponent(component),
         hasConfigSection: (section) => printerConfig.hasSection(section),
+        hasCamera: () => webcams.enabledCameras.length > 0,
         savedPrinters: printers.entries.length,
       },
       hiddenDestinations.hidden.value,

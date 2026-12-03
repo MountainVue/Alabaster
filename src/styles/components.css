@@ -9146,6 +9146,160 @@ input.z-axis__slider:disabled::-moz-range-thumb {
 }
 
 /*
+ * --- The Camera page ---
+ *
+ * A workspace-page: the picture takes whatever height is left under the
+ * heading and the print strip, and nothing on the route scrolls at any width.
+ */
+.camera-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.camera-page__region,
+.camera-page__region > .availability-region__content {
+  display: flex;
+  flex: 1 1 0;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.camera-page__region > .availability-region__content {
+  gap: 1rem;
+}
+
+.camera-page__job {
+  flex: 0 0 auto;
+}
+
+.camera-page__viewer {
+  display: flex;
+  flex: 1 1 0;
+  min-height: 0;
+  flex-direction: column;
+  border-radius: 0.5rem;
+}
+
+.camera-page__all {
+  margin-inline-start: auto;
+}
+
+/*
+ * The stage is a size container so the tile can be the largest box of its own
+ * shape that fits both ways. A tile sized by width alone runs off the bottom
+ * of a wide window; sized by height alone it runs off the side of a tall one.
+ * `--camera-aspect` is the tile's own box ratio, which `CameraTile` sets.
+ */
+.camera-page__stage {
+  position: relative;
+  display: grid;
+  flex: 1 1 0;
+  min-height: 0;
+  place-items: center;
+  container-type: size;
+}
+
+.camera-page__tiles {
+  display: contents;
+}
+
+.camera-page__tiles:not(.camera-page__grid) > .camera-tile {
+  width: min(100cqw, 100cqh * var(--camera-aspect, 1.7778));
+  min-height: 0;
+}
+
+/*
+ * "All cameras": every camera at once in a 16:9 cell, cropped into it as the
+ * Camera card's grid does, and the grid as large as the stage allows.
+ */
+.camera-page__grid {
+  display: grid;
+  width: min(
+    100cqw,
+    (100cqh - (var(--camera-rows) - 1) * 0.25rem) * 1.7778 * var(--camera-columns) /
+      var(--camera-rows) + (var(--camera-columns) - 1) * 0.25rem
+  );
+  grid-template-columns: repeat(var(--camera-columns), minmax(0, 1fr));
+  gap: 0.25rem;
+}
+
+.camera-page__grid > .camera-tile {
+  min-height: 0;
+}
+
+.camera-page__empty {
+  flex: 1 1 0;
+}
+
+/*
+ * The print strip. One row on a desktop, so it costs the picture about 5 rem,
+ * and the same height in every state, so a print starting or ending never
+ * resizes the picture above it.
+ */
+.camera-job {
+  display: grid;
+  grid-template-columns: auto minmax(12rem, 1fr) minmax(20rem, 1.4fr) auto;
+  align-items: center;
+  gap: 1.25rem;
+  min-height: 5.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.5rem;
+  background: var(--surface-raised);
+}
+
+.camera-job__thumb {
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 0.25rem;
+  object-fit: contain;
+  background: var(--surface-soft);
+}
+
+.camera-job__file {
+  min-width: 0;
+}
+
+.camera-job__progress {
+  display: grid;
+  min-width: 0;
+  gap: 0.6rem;
+}
+
+.camera-job__stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.camera-job__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+@media (max-width: 55.99rem) {
+  .camera-job {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.75rem 1rem;
+  }
+
+  .camera-job__progress,
+  .camera-job__actions {
+    grid-column: 1 / -1;
+  }
+
+  .camera-job__stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .camera-page__all {
+    margin-inline-start: 0;
+  }
+}
+
+/*
  * --- The Camera pane's picker ---
  *
  * Deliberately not `.macro-row` and friends. The two lists merely look alike:
@@ -9291,6 +9445,62 @@ input.z-axis__slider:disabled::-moz-range-thumb {
   min-width: 0;
   position: sticky;
   inset-block-start: 1rem;
+}
+
+/*
+ * The camera's hardware controls take the left column under the form, so the
+ * preview keeps its sticky column beside them and nothing scrolls behind it.
+ */
+@media (min-width: 56rem) {
+  .camera-editor--hardware {
+    grid-template-areas:
+      'fields preview'
+      'hardware preview';
+    grid-template-rows: auto 1fr;
+  }
+
+  .camera-editor--hardware > .camera-editor__fields {
+    grid-area: fields;
+  }
+
+  .camera-editor--hardware > .camera-editor__preview {
+    grid-area: preview;
+  }
+
+  .camera-editor--hardware > .camera-hardware {
+    grid-area: hardware;
+  }
+}
+
+/*
+ * In one column the preview sits between the form and the controls, and a
+ * sticky preview there would cover the controls scrolling under it.
+ */
+@media (max-width: 55.99rem) {
+  .camera-editor--hardware > .camera-editor__preview {
+    position: static;
+  }
+}
+
+.camera-hardware__group {
+  display: grid;
+  gap: 0.75rem;
+  margin-block-start: 1.25rem;
+}
+
+.camera-hardware__note {
+  margin-block-start: 0;
+  color: var(--text-muted);
+  font-size: var(--text-hint-size);
+}
+
+.camera-hardware__missing {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-block-start: 0.75rem;
+  color: var(--text-muted);
+  font-size: var(--text-hint-size);
 }
 
 .camera-editor__error {

@@ -17,6 +17,7 @@ function capabilities(overrides: Partial<MachineCapabilities> = {}): MachineCapa
     hasRoot: () => true,
     hasComponent: () => true,
     hasConfigSection: () => true,
+    hasCamera: () => true,
     ...overrides,
   }
 }
@@ -158,6 +159,16 @@ describe('destinations a user may hide', () => {
     expect(isDestinationVisible(destination('farm'), onePrinter, [], true)).toBe(false)
     const twoPrinters = capabilities({ savedPrinters: 2 })
     expect(isDestinationVisible(destination('farm'), twoPrinters, ['farm'], true)).toBe(false)
+  })
+
+  it('offers the Camera page only while the printer has an enabled camera', () => {
+    expect(isDestinationSupported(destination('camera'), capabilities())).toBe(true)
+    expect(
+      isDestinationSupported(destination('camera'), capabilities({ hasCamera: () => false })),
+    ).toBe(false)
+    expect(
+      isDestinationSupported(destination('camera'), capabilities({ hasCamera: undefined })),
+    ).toBe(false)
   })
 
   it('still refuses an unsupported destination whatever the preference says', () => {

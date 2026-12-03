@@ -470,8 +470,8 @@ defineProps<{ name: AppIconName }>()
     />
     <!--
       Solar's "webcam" glyph (MIT licensed) — a webcam on its stand, which is
-      the object this names everywhere it appears: the Camera module and the
-      Cameras category on Settings. It replaced a
+      the object this names everywhere it appears: the Camera module, the
+      Camera destination, and the Cameras category on Settings. It replaced a
       point-and-shoot camera body, which read as "take a photograph" and so
       collided with the still-capture action the `snapshot` glyph below now
       owns.
@@ -493,7 +493,8 @@ defineProps<{ name: AppIconName }>()
       Material Symbols' "slow-motion-video" glyph (Google, Apache 2.0) — a play
       triangle inside a broken ring: a video, and time passing in steps. Used
       by the Timelapse destination and its page's panels. Not `camera`, which
-      names the webcam itself rather than the video made from it.
+      the Camera destination draws: two rail entries with the same glyph can
+      only be told apart by their labels, which a collapsed rail does not show.
     -->
     <g v-else-if="name === 'timelapse'" fill="currentColor" stroke="none">
       <path

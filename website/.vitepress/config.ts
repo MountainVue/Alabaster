@@ -38,6 +38,7 @@ export default defineConfig({
         items: [
           { text: 'Dashboard', link: '/interface/overview' },
           { text: 'Farm', link: '/interface/farm' },
+          { text: 'Camera', link: '/interface/camera' },
           { text: 'Dashboard modules', link: '/interface/modules' },
           { text: 'Customizing the dashboard', link: '/interface/customize' },
           { text: 'Print files', link: '/interface/print-files' },

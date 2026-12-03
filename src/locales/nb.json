@@ -23,6 +23,7 @@
   "navigation": {
     "label": "Hovednavigasjon",
     "overview": "Dashbord",
+    "camera": "Kamera",
     "printFiles": "Utskriftsfiler",
     "gcodeViewer": "G-kodeviser",
     "history": "Historikk",
@@ -43,6 +44,14 @@
       "action": "Last Alabaster på nytt"
     },
     "farm": "Skriverpark"
+  },
+  "cameraPage": {
+    "title": "Kamera",
+    "cameras": "Kameraer",
+    "allCameras": "Alle kameraer",
+    "print": "Utskrift",
+    "allDisabled": "Alle kameraene er slått av",
+    "allDisabledHint": "Slå ett på igjen under Innstillinger, Kameraer."
   },
   "farm": {
     "title": "Skriverpark",
@@ -3502,6 +3511,67 @@
     "testUnreachable": "Printeren nådde ikke dette kameraet.",
     "previewTitle": "Forhåndsvisning",
     "previewName": "Nytt kamera",
+    "hardware": {
+      "title": "Kameramaskinvare",
+      "hint": "Brukes mens du endrer, for alle som ser på. Ikke en del av Lagre.",
+      "device": "Enhet",
+      "notLinked": "Ikke koblet",
+      "missing": "Ikke koblet til printeren.",
+      "readFailed": "Kameraets innstillinger kunne ikke leses.",
+      "groups": {
+        "exposure": "Eksponering",
+        "focus": "Fokus",
+        "whiteBalance": "Hvitbalanse",
+        "image": "Bilde",
+        "antiFlicker": "Antiflimmer",
+        "other": "Annet"
+      },
+      "controls": {
+        "exposureMode": "Eksponeringsmodus",
+        "exposureTime": "Eksponeringstid",
+        "dynamicFramerate": "Senk bildefrekvensen i svakt lys",
+        "autofocus": "Autofokus",
+        "focusPosition": "Fokusposisjon",
+        "autoWhiteBalance": "Automatisk hvitbalanse",
+        "colorTemperature": "Fargetemperatur",
+        "brightness": "Lysstyrke",
+        "contrast": "Kontrast",
+        "saturation": "Metning",
+        "hue": "Fargetone",
+        "gamma": "Gamma",
+        "gain": "Forsterkning",
+        "sharpness": "Skarphet",
+        "backlightCompensation": "Motlyskompensasjon",
+        "powerLineFrequency": "Nettfrekvens"
+      },
+      "exposureModes": {
+        "auto": "Automatisk",
+        "manual": "Manuell",
+        "shutterPriority": "Lukkerprioritet",
+        "aperturePriority": "Blenderprioritet"
+      },
+      "powerLine": {
+        "off": "Av",
+        "hz50": "50 Hz",
+        "hz60": "60 Hz",
+        "auto": "Automatisk"
+      },
+      "units": {
+        "milliseconds": "ms",
+        "kelvin": "K"
+      },
+      "inactive": {
+        "exposureMode": "Settes av kameraet i {mode}.",
+        "autofocus": "Settes av kameraet mens autofokus er på.",
+        "autoWhiteBalance": "Settes av kameraet mens automatisk hvitbalanse er på.",
+        "mode": "Kan ikke justeres i kameraets nåværende modus."
+      },
+      "busy": "Holdt av kameraet mens det strømmer.",
+      "clamped": "Ba om {requested}; kameraet beholdt {kept}.",
+      "refused": "Kameraet avviste {value}.",
+      "refusedChange": "Kameraet avviste endringen.",
+      "noReply": "Ingen svar fra kameraet. Viser det det rapporterer nå."
+    },
     "errors": {
       "nameRequired": "Gi kameraet et navn.",
       "nameTaken": "Et annet kamera har allerede dette navnet.",
@@ -3689,7 +3759,8 @@
       "maintenance": "Vedlikehold",
       "backup": "Sikkerhetskopi og synkronisering",
       "moduleGuards": "Dashbord-moduler",
-      "farm": "Skriverpark"
+      "farm": "Skriverpark",
+      "cameraPage": "Kamerasiden"
     },
     "moduleGuardsDescription": "Hver av disse finnes også i modulens egne innstillinger.",
     "items": {
@@ -3731,7 +3802,9 @@
       "forgetSyncedData": "Glem innstillinger synkronisert til en skriver",
       "farmCancelPrint": "Avbryt en utskrift fra skriverpark-siden",
       "farmPowerOff": "Slå av en skriver fra skriverpark-siden",
-      "farmStartPrint": "Start en utskrift fra skriverpark-siden"
+      "farmStartPrint": "Start en utskrift fra skriverpark-siden",
+      "cameraPausePrint": "Sette en utskrift på pause fra kamerasiden",
+      "cameraCancelPrint": "Avbryte en utskrift fra kamerasiden"
     },
     "groupOverride": "Gruppeinnstilling overstyrer",
     "printInterruptingSkipAll": "Hopp over alle bekreftelser som avbryter en aktiv utskrift",

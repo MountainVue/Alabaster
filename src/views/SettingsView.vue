@@ -555,6 +555,10 @@ const confirmationGroups: readonly ConfirmationGroup[] = [
     titleKey: 'confirmations.groups.farm',
     keys: ['farmCancelPrint', 'farmPowerOff', 'farmStartPrint'],
   },
+  {
+    titleKey: 'confirmations.groups.cameraPage',
+    keys: ['cameraPausePrint', 'cameraCancelPrint'],
+  },
   { titleKey: 'confirmations.groups.bedMesh', keys: ['deleteMeshProfile', 'forgetCalibrationRun'] },
   { titleKey: 'confirmations.groups.calibration', keys: ['clearPressureAdvanceReadings'] },
   { titleKey: 'confirmations.groups.dashboard', keys: ['deleteSavedLayout'] },

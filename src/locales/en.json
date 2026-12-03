@@ -23,6 +23,7 @@
   "navigation": {
     "label": "Primary navigation",
     "overview": "Dashboard",
+    "camera": "Camera",
     "printFiles": "Print files",
     "gcodeViewer": "G-code viewer",
     "history": "History",
@@ -43,6 +44,14 @@
       "action": "Reload Alabaster"
     },
     "farm": "Farm"
+  },
+  "cameraPage": {
+    "title": "Camera",
+    "cameras": "Cameras",
+    "allCameras": "All cameras",
+    "print": "Print",
+    "allDisabled": "Every camera is switched off",
+    "allDisabledHint": "Switch one back on under Settings, Cameras."
   },
   "farm": {
     "title": "Farm",
@@ -3502,6 +3511,67 @@
     "testUnreachable": "The printer could not reach this camera.",
     "previewTitle": "Preview",
     "previewName": "New camera",
+    "hardware": {
+      "title": "Camera hardware",
+      "hint": "Applied as you change it, for everyone watching. Not part of Save.",
+      "device": "Device",
+      "notLinked": "Not linked",
+      "missing": "Not connected to the printer.",
+      "readFailed": "The camera's settings could not be read.",
+      "groups": {
+        "exposure": "Exposure",
+        "focus": "Focus",
+        "whiteBalance": "White balance",
+        "image": "Image",
+        "antiFlicker": "Anti-flicker",
+        "other": "Other"
+      },
+      "controls": {
+        "exposureMode": "Exposure mode",
+        "exposureTime": "Exposure time",
+        "dynamicFramerate": "Lower the frame rate in dim light",
+        "autofocus": "Autofocus",
+        "focusPosition": "Focus position",
+        "autoWhiteBalance": "Automatic white balance",
+        "colorTemperature": "Color temperature",
+        "brightness": "Brightness",
+        "contrast": "Contrast",
+        "saturation": "Saturation",
+        "hue": "Hue",
+        "gamma": "Gamma",
+        "gain": "Gain",
+        "sharpness": "Sharpness",
+        "backlightCompensation": "Backlight compensation",
+        "powerLineFrequency": "Mains frequency"
+      },
+      "exposureModes": {
+        "auto": "Automatic",
+        "manual": "Manual",
+        "shutterPriority": "Shutter priority",
+        "aperturePriority": "Aperture priority"
+      },
+      "powerLine": {
+        "off": "Off",
+        "hz50": "50 Hz",
+        "hz60": "60 Hz",
+        "auto": "Automatic"
+      },
+      "units": {
+        "milliseconds": "ms",
+        "kelvin": "K"
+      },
+      "inactive": {
+        "exposureMode": "Set by the camera in {mode}.",
+        "autofocus": "Set by the camera while autofocus is on.",
+        "autoWhiteBalance": "Set by the camera while automatic white balance is on.",
+        "mode": "Not adjustable in the camera's current mode."
+      },
+      "busy": "Held by the camera while it streams.",
+      "clamped": "Asked for {requested}; the camera kept {kept}.",
+      "refused": "The camera refused {value}.",
+      "refusedChange": "The camera refused the change.",
+      "noReply": "No reply from the camera. Showing what it reports now."
+    },
     "errors": {
       "nameRequired": "Give the camera a name.",
       "nameTaken": "Another camera already has this name.",
@@ -3689,7 +3759,8 @@
       "maintenance": "Maintenance",
       "backup": "Backup and sync",
       "moduleGuards": "Dashboard modules",
-      "farm": "Farm"
+      "farm": "Farm",
+      "cameraPage": "Camera page"
     },
     "moduleGuardsDescription": "Each of these also lives in that module's own settings pane.",
     "items": {
@@ -3731,7 +3802,9 @@
       "forgetSyncedData": "Forget settings synced to a printer",
       "farmCancelPrint": "Cancel a print from the Farm page",
       "farmPowerOff": "Switch a printer off from the Farm page",
-      "farmStartPrint": "Start a print from the Farm page"
+      "farmStartPrint": "Start a print from the Farm page",
+      "cameraPausePrint": "Pause a print from the Camera page",
+      "cameraCancelPrint": "Cancel a print from the Camera page"
     },
     "groupOverride": "Group setting override",
     "printInterruptingSkipAll": "Skip every confirmation that interrupts an active print",

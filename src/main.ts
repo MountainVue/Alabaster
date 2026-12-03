@@ -8,6 +8,7 @@ import { useAnnouncementsStore } from '@/stores/announcements'
 import { useAuthStore } from '@/stores/auth'
 import { useBedMeshStore } from '@/stores/bedMesh'
 import { useBedScrewsStore } from '@/stores/bedScrews'
+import { useCameraControlsStore } from '@/stores/cameraControls'
 import { useScrewsTiltStore } from '@/stores/screwsTilt'
 import { useConsoleStore } from '@/stores/console'
 import { useDevicePowerStore } from '@/stores/devicePower'
@@ -19,6 +20,7 @@ import { useManualProbeStore } from '@/stores/manualProbe'
 import { useMachineSystemStore } from '@/stores/machineSystem'
 import { useMaintenanceStore } from '@/stores/maintenance'
 import { useMoonrakerStore } from '@/stores/moonraker'
+import { useOutpostStore } from '@/stores/outpost'
 import { usePrinterStore } from '@/stores/printer'
 import { usePrinterConfigStore } from '@/stores/printerConfig'
 import { useRunoutSensorsStore } from '@/stores/runoutSensors'
@@ -41,6 +43,8 @@ useTelemetryStore(pinia).start()
 usePrinterStore(pinia).start()
 useConsoleStore(pinia).start()
 useWebcamsStore(pinia).start()
+useOutpostStore(pinia).start()
+useCameraControlsStore(pinia).start()
 usePrinterConfigStore(pinia).start()
 useMacrosStore(pinia).start()
 useJobQueueStore(pinia).start()

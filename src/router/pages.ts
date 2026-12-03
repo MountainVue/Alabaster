@@ -32,6 +32,7 @@ interface PageEntry {
 export const pages: Record<NavigationDestinationName, PageEntry> = {
   farm: { shell: 'standard', load: () => import('@/views/FarmView.vue') },
   overview: { shell: 'standard', load: () => import('@/views/DashboardView.vue') },
+  camera: { shell: 'workspace', load: () => import('@/views/CameraView.vue') },
   printFiles: { shell: 'standard', load: () => import('@/views/PrintFilesView.vue') },
   gcodeViewer: { shell: 'workspace', load: () => import('@/views/GcodeViewerView.vue') },
   history: { shell: 'standard', load: () => import('@/views/HistoryView.vue') },

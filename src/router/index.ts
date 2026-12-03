@@ -37,6 +37,11 @@ export const router = createRouter({
       component: pageComponent('farm'),
     },
     {
+      path: '/camera',
+      name: 'camera',
+      component: pageComponent('camera'),
+    },
+    {
       path: '/print-files',
       name: 'printFiles',
       component: pageComponent('printFiles'),

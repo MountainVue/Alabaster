@@ -28,6 +28,7 @@ import AppIcon from '@/components/AppIcon.vue'
 import AppSelect from '@/components/AppSelect.vue'
 import AppSlider from '@/components/AppSlider.vue'
 import CameraTile from '@/components/camera/CameraTile.vue'
+import CameraHardware from '@/components/settings/CameraHardware.vue'
 import { dashboardColorTokens, type DashboardColorKey } from '@/dashboard/colorTokens'
 import { cameraDefaults, normalizeCamera, type Camera } from '@/features/camera/camera'
 import { cameraCrosshair, crosshairDefaultSize, resolveTokenHex } from '@/features/camera/crosshair'
@@ -41,6 +42,7 @@ import {
 } from '@/features/camera/services'
 import type { MoonrakerWebcam, MoonrakerWebcamPatch } from '@/services/moonraker'
 import { useMoonrakerStore } from '@/stores/moonraker'
+import { useOutpostStore } from '@/stores/outpost'
 import { useWebcamsStore } from '@/stores/webcams'
 
 const props = defineProps<{
@@ -55,6 +57,7 @@ const emit = defineEmits<{ close: [] }>()
 const { t } = useI18n({ useScope: 'global' })
 const webcams = useWebcamsStore()
 const moonraker = useMoonrakerStore()
+const outpost = useOutpostStore()
 
 interface Draft {
   name: string
@@ -80,6 +83,8 @@ interface Draft {
    */
   crosshairColor: DashboardColorKey | null
   crosshairSize: number
+  /** The Outpost device this camera's hardware controls write to. See ADR 0013. */
+  outpostDevice: string | null
 }
 
 function draftFrom(camera: Camera | null): Draft {
@@ -105,6 +110,10 @@ function draftFrom(camera: Camera | null): Draft {
     crosshair: crosshair?.enabled ?? false,
     crosshairColor: crosshair?.colorKey ?? null,
     crosshairSize: crosshair?.size ?? crosshairDefaultSize,
+    outpostDevice:
+      typeof camera?.extraData.alabasterOutpostDevice === 'string'
+        ? camera.extraData.alabasterOutpostDevice
+        : null,
   }
 }
 
@@ -117,6 +126,9 @@ const draft = ref<Draft>(draftFrom(props.camera))
  * same thing as the prop being absent.
  */
 const isReadOnly = computed(() => props.camera?.isReadOnly === true)
+
+/** A camera from `moonraker.conf` cannot store a device link, so it has no controls. */
+const showsHardware = computed(() => outpost.present && !isReadOnly.value)
 
 // Reseeded when the editor is pointed at a different camera. Not a deep watch
 // on the camera itself: a live reload from `notify_webcams_changed` — which the
@@ -280,10 +292,21 @@ function patchFrom(source: Draft): MoonrakerWebcamPatch {
       enableAudio: source.enableAudio,
       hideFps: source.hideFrameRate,
       ...crosshairExtraData(source),
+      ...outpostExtraData(source),
     },
   }
   if (props.camera) patch.uid = props.camera.uid
   return patch
+}
+
+/**
+ * Written only when there is a link to store or one to clear, so saving a
+ * camera on a printer without Outpost leaves its `extra_data` as it was.
+ */
+function outpostExtraData(source: Draft): Record<string, unknown> {
+  const stored = props.camera?.extraData.alabasterOutpostDevice
+  if (source.outpostDevice === null && (stored === undefined || stored === null)) return {}
+  return { alabasterOutpostDevice: source.outpostDevice }
 }
 
 async function save(): Promise<void> {
@@ -313,7 +336,11 @@ async function runTest(): Promise<void> {
 </script>
 
 <template>
-  <form class="camera-editor" @submit.prevent="save">
+  <form
+    class="camera-editor"
+    :class="{ 'camera-editor--hardware': showsHardware }"
+    @submit.prevent="save"
+  >
     <div class="camera-editor__fields">
       <p v-if="camera?.isReadOnly" class="camera-editor__readonly">
         <AppIcon name="lock" class="size-4 shrink-0" aria-hidden="true" />
@@ -587,5 +614,11 @@ async function runTest(): Promise<void> {
         compact
       />
     </div>
+
+    <CameraHardware
+      v-if="showsHardware"
+      v-model:device="draft.outpostDevice"
+      class="border-t border-subtle pt-4"
+    />
   </form>
 </template>
