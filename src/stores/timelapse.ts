@@ -23,10 +23,11 @@ const VIDEO_PATTERN = /\.(mp4|webm|mov|mkv)$/i
 const PREVIEW_PATTERN = /\.(jpe?g|png)$/i
 
 /**
- * moonraker-timelapse's default output name: `timelapse_<gcode name>_<YYYYMMDDHHMM>`.
- * A name it was configured to write differently is shown as written.
+ * moonraker-timelapse's default output name: `timelapse_<gcode name>_<YYYYMMDD_HHMM>`,
+ * also read without the underscore. A name it was configured to write differently
+ * is shown as written.
  */
-const RENDER_NAME_PATTERN = /^timelapse_(.+)_(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})$/
+const RENDER_NAME_PATTERN = /^timelapse_(.+)_(\d{4})(\d{2})(\d{2})_?(\d{2})(\d{2})$/
 
 export interface TimelapseVideo {
   name: string

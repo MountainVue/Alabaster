@@ -159,7 +159,7 @@ const destinations: readonly NavigationDestination[] = [
   {
     name: 'timelapse',
     labelKey: 'navigation.timelapse',
-    icon: 'camera',
+    icon: 'timelapse',
     // The component is a separate install; without it the root does not exist.
     capability: { component: 'timelapse' },
     position: 80,

@@ -120,6 +120,7 @@ export type AppIconName =
   | 'thermometerHalf'
   | 'thermometerQuarter'
   | 'thermometerThreeQuarters'
+  | 'timelapse'
   | 'trash'
   | 'undo'
   | 'unlock'
@@ -469,8 +470,8 @@ defineProps<{ name: AppIconName }>()
     />
     <!--
       Solar's "webcam" glyph (MIT licensed) — a webcam on its stand, which is
-      the object this names everywhere it appears: the Camera module, the
-      Timelapse destination, and the Cameras category on Settings. It replaced a
+      the object this names everywhere it appears: the Camera module and the
+      Cameras category on Settings. It replaced a
       point-and-shoot camera body, which read as "take a photograph" and so
       collided with the still-capture action the `snapshot` glyph below now
       owns.
@@ -486,6 +487,17 @@ defineProps<{ name: AppIconName }>()
         fill-rule="evenodd"
         d="M11.941 1.25c4.828.039 8.77 3.981 8.809 8.809c.037 4.604-3.489 8.35-8 8.667v2.524h3.25a.75.75 0 0 1 0 1.5H8a.75.75 0 0 1 0-1.5h3.25v-2.546C6.798 18.261 3.287 14.496 3.25 9.942c-.039-4.837 3.854-8.73 8.691-8.692m-.012 1.5c-3.999-.032-7.212 3.181-7.179 7.18c.032 4.008 3.312 7.288 7.32 7.32c3.999.032 7.212-3.181 7.18-7.18c-.033-4.008-3.312-7.287-7.321-7.32"
         clip-rule="evenodd"
+      />
+    </g>
+    <!--
+      Material Symbols' "slow-motion-video" glyph (Google, Apache 2.0) — a play
+      triangle inside a broken ring: a video, and time passing in steps. Used
+      by the Timelapse destination and its page's panels. Not `camera`, which
+      names the webcam itself rather than the video made from it.
+    -->
+    <g v-else-if="name === 'timelapse'" fill="currentColor" stroke="none">
+      <path
+        d="M4.25 18.3q-.95-1.1-1.525-2.45T2 13h2.05q.15 1.1.55 2.088T5.65 16.9zM2 11q.2-1.5.75-2.85t1.5-2.45l1.4 1.4Q5 7.925 4.6 8.913T4.05 11zm8.95 10.95q-1.5-.15-2.837-.725T5.65 19.75l1.4-1.45q.875.65 1.838 1.075t2.062.575zM7.1 5.7L5.65 4.25q1.125-.9 2.463-1.475T11 2.05v2q-1.125.15-2.1.575T7.1 5.7m2.4 10.8v-9l7 4.5zm3.5 5.45v-2q3.025-.425 5.013-2.675T20 12t-1.987-5.275T13 4.05v-2q3.85.425 6.425 3.25T22 12t-2.575 6.7T13 21.95"
       />
     </g>
     <!--

@@ -925,7 +925,22 @@ describe('SettingsView — category rail', () => {
     // Users is present in the rail even though its own card stays hidden
     // until a printer reports the `authorization` component — the rail entry
     // itself is unconditional, only the card is gated.
-    expect(rail(wrapper).findAll('button')).toHaveLength(12)
+    expect(rail(wrapper).findAll('button')).toHaveLength(13)
+  })
+
+  // Unlike Users, Timelapse leaves the rail too: it is a category of
+  // printer-side settings, and without the component there are none.
+  it('offers Timelapse only where Moonraker has the timelapse component', async () => {
+    const capabilities = useServerCapabilitiesStore(pinia)
+    capabilities.applyServerInfo({ components: ['history'] })
+    const wrapper = await mountView()
+
+    expect(
+      rail(wrapper)
+        .findAll('button')
+        .map((button) => button.text()),
+    ).not.toContain('Timelapse')
+    expect(wrapper.find('.timelapse-settings').exists()).toBe(false)
   })
 
   // The narrow-width `<select>` replaces the button list visually (CSS hides
@@ -941,6 +956,7 @@ describe('SettingsView — category rail', () => {
       'Printer service',
       'Printers',
       'Cameras',
+      'Timelapse',
       'Accounts',
       'Language',
       'Appearance',

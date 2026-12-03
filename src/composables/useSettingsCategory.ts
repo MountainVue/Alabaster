@@ -5,6 +5,7 @@ export type SettingsCategory =
   | 'connection'
   | 'printers'
   | 'cameras'
+  | 'timelapse'
   | 'users'
   | 'language'
   | 'theme'
@@ -19,6 +20,7 @@ const validCategories: readonly SettingsCategory[] = [
   'connection',
   'printers',
   'cameras',
+  'timelapse',
   'users',
   'language',
   'theme',

@@ -34,6 +34,7 @@ describe('the farm subscription', () => {
     expect(Object.keys(farmObjectSelection).sort()).toEqual([
       'display_status',
       'extruder',
+      'gcode_macro TIMELAPSE_TAKE_FRAME',
       'heater_bed',
       'print_stats',
       'toolhead',
@@ -55,6 +56,12 @@ describe('reading a farm snapshot', () => {
     expect(toPrintState('printing')).toBe('printing')
     expect(toPrintState('something-new')).toBe('unknown')
     expect(toPrintState(undefined)).toBe('unknown')
+  })
+
+  it('reads a timelapse parking pause as printing, and a real pause as paused', () => {
+    expect(toPrintState('paused', true)).toBe('printing')
+    expect(toPrintState('paused', false)).toBe('paused')
+    expect(toPrintState('cancelled', true)).toBe('cancelled')
   })
 
   it('prefers the slicer progress and falls back to the file position', () => {

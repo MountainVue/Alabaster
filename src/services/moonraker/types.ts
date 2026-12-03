@@ -180,7 +180,7 @@ export interface MoonrakerAnalysisProcessResult {
   bypassed: boolean
 }
 
-export type MoonrakerFileRoot = 'config' | 'gcodes' | 'logs' | 'timelapse'
+export type MoonrakerFileRoot = 'config' | 'gcodes' | 'logs' | 'timelapse' | 'timelapse_frames'
 
 export interface MoonrakerDirectoryEntry {
   modified: number
@@ -1141,6 +1141,28 @@ export interface MoonrakerRpcMethods {
   'machine.device_power.post_device': {
     params: { device: string; action: 'on' | 'off' | 'toggle' }
     result: Record<string, string>
+  }
+  /**
+   * moonraker-timelapse, an optional component. Both settings methods answer
+   * with every setting plus `blockedsettings`; see `stores/timelapseRecording.ts`
+   * for what that list does and does not enforce.
+   */
+  'machine.timelapse.get_settings': {
+    params: undefined
+    result: Record<string, unknown>
+  }
+  'machine.timelapse.post_settings': {
+    params: Record<string, string | number | boolean>
+    result: Record<string, unknown>
+  }
+  /** Answers only once ffmpeg has finished; progress arrives as `notify_timelapse_event`. */
+  'machine.timelapse.render': {
+    params: undefined
+    result: Record<string, unknown>
+  }
+  'machine.timelapse.lastframeinfo': {
+    params: undefined
+    result: { framecount: number; lastframefile: string }
   }
   /**
    * Method names verified against Moonraker's own source

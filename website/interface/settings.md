@@ -1,7 +1,7 @@
 # Settings
 
 Settings holds the options for connecting to your printer and configuring
-Alabaster, organized into eleven categories chosen from a rail that stays visible
+Alabaster, organized into up to twelve categories chosen from a rail that stays visible
 while you scroll. Select a category to show only that card, or select **Show
 all settings** to show every card again.
 
@@ -74,6 +74,34 @@ editable, because Moonraker does not allow changing it.
 
 A dashboard card's own settings set which cameras it shows and in what
 arrangement. See [Camera](/interface/modules#camera).
+
+## Timelapse
+
+This category appears when the timelapse component is installed on Moonraker.
+It sets how the printer records every print. The settings are stored on the
+printer, so Mainsail and Fluidd record the same way, and each change applies as
+soon as you make it.
+
+- **Capture.** Choose the camera, and whether a frame is taken on every layer
+  or on a timer. Every-layer mode needs the slicer to call
+  `TIMELAPSE_TAKE_FRAME` at each layer change. Camera delay waits for the
+  stream to catch up before the frame is taken.
+- **Parking.** Move the head aside for each frame, so the print stands alone
+  in the shot. Choose a corner, the center, or your own position, how long the
+  head holds there, and how the filament is retracted on the way. Firmware
+  retraction can be used when `printer.cfg` has `[firmware_retraction]`.
+- **Video.** Render at a fixed frame rate, or fit the video to a length
+  within a frame-rate range. Set the quality, how long the last frame is held,
+  and whether a print renders by itself when it ends, saves a preview image, and
+  keeps its frames as a zip.
+- **Encoding.** Set the pixel format, the time format in the file name, and
+  extra arguments for ffmpeg. The Videos list reads each video's print and date
+  from the default file name; with another time format, videos are dated by
+  when they were saved. Extra arguments replace the camera's rotation and flip.
+- **Console.** Announce each frame in the console.
+
+A setting written in `moonraker.conf` is shown locked, because the printer
+would put it back on its next restart.
 
 ## Users
 

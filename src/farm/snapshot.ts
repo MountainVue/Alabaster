@@ -10,6 +10,8 @@ import type {
 } from '@/farm/types'
 import { isRecord } from '@/utils/records'
 
+export const timelapseFrameMacro = 'gcode_macro TIMELAPSE_TAKE_FRAME'
+
 /**
  * What a farm connection subscribes to — **fields, never whole objects.**
  *
@@ -35,6 +37,9 @@ export const farmObjectSelection: PrinterObjectSelection = {
   // the buttons would either lie about the machine's state or have to be
   // offered unconditionally, and `G28 Z` is not a control to offer blind.
   toolhead: ['homed_axes'],
+  // Raised while moonraker-timelapse parks the head for a frame through PAUSE;
+  // see `toPrintState`.
+  [timelapseFrameMacro]: ['is_paused'],
 }
 
 const printStates: readonly FarmPrintState[] = [
@@ -64,8 +69,13 @@ function numberOr(value: unknown, fallback: number): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : fallback
 }
 
-export function toPrintState(value: unknown): FarmPrintState {
-  return printStates.includes(value as FarmPrintState) ? (value as FarmPrintState) : 'unknown'
+/**
+ * A pause the timelapse macro made to take a frame reads as printing, as it
+ * does in the printer store: it lasts a fraction of a second, every layer.
+ */
+export function toPrintState(value: unknown, timelapseParked = false): FarmPrintState {
+  if (!printStates.includes(value as FarmPrintState)) return 'unknown'
+  return value === 'paused' && timelapseParked ? 'printing' : (value as FarmPrintState)
 }
 
 export function toKlipperState(value: unknown): FarmKlipperState {

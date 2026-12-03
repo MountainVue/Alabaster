@@ -1469,6 +1469,99 @@ input[type='number']::-webkit-inner-spin-button {
 }
 
 /*
+ * Settings › Timelapse: one row per setting. The name, with a hint where it
+ * carries information, leads; the control trails in a fixed-width column, so
+ * every control on the card lines up. Capped, because a name and its control
+ * stop reading as a pair once the canvas pulls them apart.
+ */
+.timelapse-settings__rows {
+  max-width: 48rem;
+}
+
+.timelapse-settings__group {
+  margin-block-start: 1.25rem;
+  border-block-start: 1px solid var(--border-subtle);
+  padding-block-start: 1.25rem;
+}
+
+.timelapse-settings__group > .text-group-title {
+  margin-block-end: 0.25rem;
+}
+
+/*
+ * Every row one height: an AppField is its 2rem box plus the 0.5rem envelope
+ * above and below it, so a row holding a select or a check row is given the
+ * same 3rem rather than sitting tighter than the field rows around it.
+ */
+.timelapse-settings__rows .settings-row {
+  column-gap: 1.5rem;
+  min-height: 3rem;
+  padding-block: 0;
+}
+
+.timelapse-settings__lead {
+  display: grid;
+  min-width: 0;
+  gap: 0.15rem;
+}
+
+/* Under a check row's words: the box plus the row's own gap. */
+.timelapse-settings__lead > .check-row + .settings-row__hint,
+.timelapse-settings__lead > .check-row + .timelapse-settings__locked {
+  margin-inline-start: 1.7rem;
+}
+
+/* Belongs to the switch above it; only the words move, so controls stay in one column. */
+.timelapse-settings__lead--nested {
+  padding-inline-start: 1.7rem;
+}
+
+.timelapse-settings__lead--nested-2 {
+  padding-inline-start: 3.4rem;
+}
+
+.timelapse-settings__control {
+  inline-size: 9rem;
+}
+
+.timelapse-settings__control--wide {
+  inline-size: 16rem;
+}
+
+/* A setting moonraker.conf holds: why its control is disabled. */
+.timelapse-settings__locked {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--text-muted);
+  font-size: var(--text-hint-size);
+}
+
+/*
+ * Stacked, a name has to sit nearer its own control than the one above it.
+ * An AppField already brings 0.5rem above its box; a select or a segmented
+ * picker is given the same, and the row's own top padding is the larger gap.
+ */
+@media (max-width: 40rem) {
+  .timelapse-settings__rows .settings-row {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+    row-gap: 0;
+    padding-block-start: 0.5rem;
+  }
+
+  .timelapse-settings__rows select.timelapse-settings__control,
+  .timelapse-settings__rows .segmented {
+    margin-block: 0.5rem;
+  }
+
+  .timelapse-settings__control,
+  .timelapse-settings__control--wide {
+    inline-size: 100%;
+  }
+}
+
+/*
  * A setting that only matters while a sibling checkbox above it is on —
  * Movement's "Show during printing" beneath "Show the bed plan" is the first
  * instance. It takes the same indent a hint takes under a check row, `1.7rem`
@@ -14074,9 +14167,89 @@ body.machine-editor-fullscreen-open {
   grid-template-columns: minmax(0, 1fr);
 }
 
+/*
+ * The recording panel takes the top of the right-hand column, above the
+ * videos, so the next video and the finished ones read as one list in time
+ * order. A modifier rather than the base areas: on a Moonraker that did not
+ * answer for its settings there is no panel, and an empty area would still
+ * cost the list a row gap.
+ */
+.timelapse-grid.timelapse-grid--recording {
+  grid-template-areas: 'player recording' 'player videos';
+  grid-template-rows: auto 1fr;
+}
+
+.timelapse-grid > .timelapse-recording {
+  grid-area: recording;
+}
+
+.timelapse-grid.timelapse-grid--recording.timelapse-grid--empty {
+  grid-template-areas: 'recording' 'videos';
+  grid-template-rows: auto auto;
+}
+
 @media (max-width: 96rem) {
   .timelapse-grid {
     grid-template-areas: 'player' 'videos';
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .timelapse-grid.timelapse-grid--recording {
+    grid-template-areas: 'player' 'recording' 'videos';
+    grid-template-rows: auto;
+  }
+}
+
+.timelapse-recording__body {
+  display: grid;
+  grid-template-columns: minmax(0, 12rem) minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+}
+
+.timelapse-recording__frame {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 0.25rem;
+  background: var(--surface-canvas);
+  object-fit: cover;
+}
+
+.timelapse-recording__body > .machine-host__stats {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.25rem;
+}
+
+.timelapse-recording__body > .app-progress-bar {
+  grid-column: 1 / -1;
+}
+
+.timelapse-recording__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  border-top: 1px solid var(--border-subtle);
+  padding: 0.75rem 1rem;
+}
+
+.timelapse-recording__controls > .button {
+  margin-inline-start: auto;
+}
+
+.machine-panel-summary.timelapse-recording__warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  color: var(--text-primary);
+}
+
+@container machine-status-panel (max-width: 30rem) {
+  .timelapse-recording__body {
     grid-template-columns: minmax(0, 1fr);
   }
 }

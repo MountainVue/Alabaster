@@ -8,14 +8,17 @@ import AvailabilityRegion from '@/components/AvailabilityRegion.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import HeaderMenu from '@/components/HeaderMenu.vue'
 import PageHeading from '@/components/PageHeading.vue'
+import TimelapseRecordingPanel from '@/components/timelapse/TimelapseRecordingPanel.vue'
 import { useActionGuard } from '@/composables/useActionGuard'
 import { useAvailability } from '@/composables/useAvailability'
 import { createTimeFormatter } from '@/i18n/formats'
 import { useConfirmationsStore } from '@/stores/confirmations'
 import { useTimelapseStore, type TimelapseVideo } from '@/stores/timelapse'
+import { useTimelapseRecordingStore } from '@/stores/timelapseRecording'
 
 const { locale, t } = useI18n({ useScope: 'global' })
 const timelapse = useTimelapseStore()
+const recording = useTimelapseRecordingStore()
 const confirmations = useConfirmationsStore()
 /* Moonraker offers no undelete, so this is terminal whatever the printer is doing. */
 const deleteVideoGuard = useActionGuard({
@@ -164,14 +167,20 @@ function requestDelete(video: TimelapseVideo): void {
     <PageHeading :title="t('timelapse.title')" />
 
     <AvailabilityRegion requires="moonraker">
-      <div class="timelapse-grid" :class="{ 'timelapse-grid--empty': !timelapse.selected }">
+      <div
+        class="timelapse-grid"
+        :class="{
+          'timelapse-grid--empty': !timelapse.selected,
+          'timelapse-grid--recording': recording.settings !== null,
+        }"
+      >
         <section
           v-if="timelapse.selected"
           class="machine-status-panel timelapse-player"
           aria-labelledby="timelapse-player-heading"
         >
           <header class="machine-panel-heading">
-            <AppIcon name="camera" class="size-5 text-action" aria-hidden="true" />
+            <AppIcon name="timelapse" class="size-5 text-action" aria-hidden="true" />
             <h2 id="timelapse-player-heading" class="machine-row__name--identifier">
               {{ timelapse.selected.printName }}
             </h2>
@@ -271,12 +280,14 @@ function requestDelete(video: TimelapseVideo): void {
           </dl>
         </section>
 
+        <TimelapseRecordingPanel />
+
         <section
           class="machine-status-panel machine-list-panel timelapse-videos"
           aria-labelledby="timelapse-videos-heading"
         >
           <header class="machine-panel-heading">
-            <AppIcon name="camera" class="size-5 text-action" aria-hidden="true" />
+            <AppIcon name="timelapse" class="size-5 text-action" aria-hidden="true" />
             <h2 id="timelapse-videos-heading">{{ t('timelapse.videos') }}</h2>
             <div class="machine-panel-heading__actions">
               <AppButton

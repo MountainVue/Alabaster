@@ -68,8 +68,8 @@ describe('timelapse store', () => {
     vi.spyOn(moonraker, 'rpcCall').mockResolvedValue(
       listing([
         // Written later than it was recorded, as a slow render is.
-        { filename: 'timelapse_Cable clip_202610112314.mp4', modified: 2_000_000_000 },
-        { filename: 'timelapse_Cable clip_202610112314.jpg', modified: 2_000_000_000 },
+        { filename: 'timelapse_Cable clip_20261011_2314.mp4', modified: 2_000_000_000 },
+        { filename: 'timelapse_Cable clip_20261011_2314.jpg', modified: 2_000_000_000 },
         { filename: 'renamed by hand.mp4', modified: 1_700_000_000 },
       ]),
     )
@@ -81,7 +81,7 @@ describe('timelapse store', () => {
     expect(render).toMatchObject({
       printName: 'Cable clip',
       recordedAt: new Date(2026, 9, 11, 23, 14).getTime() / 1000,
-      preview: 'timelapse_Cable clip_202610112314.jpg',
+      preview: 'timelapse_Cable clip_20261011_2314.jpg',
     })
     // A name the component did not write is shown as written, dated by the file.
     expect(renamed).toMatchObject({

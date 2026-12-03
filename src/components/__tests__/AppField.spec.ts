@@ -156,6 +156,14 @@ describe('AppField', () => {
     ])
   })
 
+  it('draws no label where the row around it names the field, and names the input instead', () => {
+    const field = mountField({ labelPos: 'none' })
+
+    expect(field.find('.app-field__label').exists()).toBe(false)
+    expect(field.get('input').attributes('aria-label')).toBe('Retract speed')
+    expect(field.get('input').classes()).toContain('app-field__input--start')
+  })
+
   it('puts the size tier on the complete field, not only its input box', () => {
     expect(mountField().get('.app-field').classes()).toContain('app-field--size-sm')
     expect(mountField({ size: 'md' }).get('.app-field').classes()).toContain('app-field--size-md')

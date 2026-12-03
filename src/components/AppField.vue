@@ -99,8 +99,12 @@ const props = withDefaults(
      *   target alone: `targetFieldLabel` in `TemperaturesModule.vue`.
      */
     ariaLabel?: string
-    /** Where the visible label sits relative to the complete field control. */
-    labelPos?: 'embed' | 'front' | 'back'
+    /**
+     * Where the visible label sits relative to the complete field control.
+     * `none` draws no label: the row around the field already names it, and
+     * `label` becomes the input's accessible name instead.
+     */
+    labelPos?: 'embed' | 'front' | 'back' | 'none'
     /** Which edge the digits hug. Defaults from label position; see `alignment`. */
     align?: 'start' | 'end'
     /** Which end of the border an embedded label notch sits at. */
@@ -248,7 +252,9 @@ const committed = ref(model.value)
  * is this" without a column to read down, and left-aligning puts the value next
  * to that label instead of stranding it against a distant unit.
  */
-const alignment = computed(() => props.align ?? (props.labelPos === 'embed' ? 'start' : 'end'))
+const alignment = computed(
+  () => props.align ?? (props.labelPos === 'embed' || props.labelPos === 'none' ? 'start' : 'end'),
+)
 
 /**
  * Compare against the last value the field accepted as real, not its draft.
@@ -277,7 +283,9 @@ const rootTag = computed(() => (props.readonly ? 'span' : 'label'))
  * names its input from the same words the notch shows. `ariaLabel` still wins
  * where a caller has said the visible text is not the honest name.
  */
-const accessibleName = computed(() => props.ariaLabel ?? (props.readonly ? props.label : undefined))
+const accessibleName = computed(
+  () => props.ariaLabel ?? (props.readonly || props.labelPos === 'none' ? props.label : undefined),
+)
 
 /**
  * Digits after the decimal point in `step`, which is the precision a stepped

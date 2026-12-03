@@ -11,6 +11,7 @@ import PageHeading from '@/components/PageHeading.vue'
 import PromptDialog from '@/components/PromptDialog.vue'
 import CamerasCard from '@/components/settings/CamerasCard.vue'
 import CommandsCard from '@/components/settings/CommandsCard.vue'
+import TimelapseCard from '@/components/settings/TimelapseCard.vue'
 import ZMotionCard from '@/components/settings/ZMotionCard.vue'
 import { useConsoleFont, type ConsoleFontChoice } from '@/composables/useConsoleFont'
 import { useConsoleWeight, type ConsoleWeightMode } from '@/composables/useConsoleWeight'
@@ -187,11 +188,12 @@ function changeLocale(event: Event): void {
  * pick itself is persisted (`useSettingsCategory`) so leaving the page and
  * coming back does not reset it to "Show all".
  */
-const categories: readonly { id: SettingsCategory; labelKey: string }[] = [
+const allCategories: readonly { id: SettingsCategory; labelKey: string }[] = [
   { id: 'all', labelKey: 'settings.categories.all' },
   { id: 'connection', labelKey: 'connection.eyebrow' },
   { id: 'printers', labelKey: 'printers.eyebrow' },
   { id: 'cameras', labelKey: 'cameras.eyebrow' },
+  { id: 'timelapse', labelKey: 'timelapseSettings.eyebrow' },
   { id: 'users', labelKey: 'users.eyebrow' },
   { id: 'language', labelKey: 'language.eyebrow' },
   { id: 'theme', labelKey: 'theme.eyebrow' },
@@ -202,7 +204,21 @@ const categories: readonly { id: SettingsCategory; labelKey: string }[] = [
   { id: 'backup', labelKey: 'backup.eyebrow' },
 ]
 
+/** Timelapse is a category only where Moonraker has the component to configure. */
+const hasTimelapse = computed(() => serverCapabilities.hasComponent('timelapse'))
+const categories = computed(() =>
+  allCategories.filter((category) => category.id !== 'timelapse' || hasTimelapse.value),
+)
+
 const { activeCategory, setActiveCategory } = useSettingsCategory()
+
+watch(
+  () => activeCategory.value === 'timelapse' && !hasTimelapse.value,
+  (orphaned) => {
+    if (orphaned) setActiveCategory('all')
+  },
+  { immediate: true },
+)
 
 /*
  * A narrow viewport swaps the rail's buttons for this select — see the
@@ -1061,6 +1077,8 @@ const lastSyncedDisplay = computed(() => {
           />
 
           <CamerasCard v-if="showCategory('cameras')" />
+
+          <TimelapseCard v-if="showCategory('timelapse') && hasTimelapse" />
 
           <PromptDialog
             :open="pendingRename !== null"

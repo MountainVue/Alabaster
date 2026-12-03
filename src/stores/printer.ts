@@ -38,6 +38,7 @@ import {
 import { isRecord } from '@/utils/records'
 
 const printerSubscriptionKey = 'alabaster.printer'
+const timelapseFrameMacro = 'gcode_macro TIMELAPSE_TAKE_FRAME'
 const maximumActivities = 12
 /**
  * Extrapolating a total from elapsed time needs the print to have produced a
@@ -139,6 +140,14 @@ const printerSelection: PrinterObjectSelection = {
    */
   quad_gantry_level: ['applied'],
   z_tilt: ['applied'],
+  /*
+   * moonraker-timelapse's macro parks the head for each frame by running the
+   * base PAUSE and RESUME, so `print_stats.state` reads `paused` for every frame
+   * of a print with parking on. It raises `is_paused` before that PAUSE and
+   * lowers it after the RESUME; while it is up the print reads as printing.
+   * Absent where the macro file is not included, like `firmware_retraction`.
+   */
+  [timelapseFrameMacro]: ['is_paused'],
 }
 
 export type PrintState = 'standby' | 'printing' | 'paused' | 'complete' | 'cancelled' | 'error'
@@ -614,6 +623,8 @@ export const usePrinterStore = defineStore('printer', () => {
   let started = false
   let activityId = 0
   let previousPrintState: PrintState | null = null
+  let klipperPrintState: PrintState = initialPrintStats().state
+  let timelapseParked = false
 
   const printerName = computed(() => customPrinterName.value || detectedPrinterName.value)
 
@@ -877,14 +888,13 @@ export const usePrinterStore = defineStore('printer', () => {
 
   function mergePrintStats(update: unknown): void {
     if (!isRecord(update)) return
-    const nextState = isPrintState(update.state) ? update.state : printStats.state
+    if (isPrintState(update.state)) klipperPrintState = update.state
     const previousFilename = printStats.filename
     if (typeof update.filename === 'string') printStats.filename = update.filename
     if (typeof update.message === 'string') printStats.message = update.message
     printStats.printDuration = finiteNumber(update.print_duration) ?? printStats.printDuration
     printStats.totalDuration = finiteNumber(update.total_duration) ?? printStats.totalDuration
     printStats.filamentUsed = finiteNumber(update.filament_used) ?? printStats.filamentUsed
-    printStats.state = nextState
 
     if (isRecord(update.info)) {
       // A slicer that reports the counters once then stops sending them must not
@@ -901,6 +911,23 @@ export const usePrinterStore = defineStore('printer', () => {
       currentMetadata.value = null
       if (printStats.filename) void loadMetadata(printStats.filename)
     }
+
+    applyPrintState()
+  }
+
+  /** Returns whether the macro's flag changed, since that alone can change the print state. */
+  function mergeTimelapseParking(status: Record<string, unknown>): boolean {
+    const macro = status[timelapseFrameMacro]
+    if (!isRecord(macro) || typeof macro.is_paused !== 'boolean') return false
+    const changed = macro.is_paused !== timelapseParked
+    timelapseParked = macro.is_paused
+    return changed
+  }
+
+  function applyPrintState(): void {
+    const nextState =
+      klipperPrintState === 'paused' && timelapseParked ? 'printing' : klipperPrintState
+    printStats.state = nextState
 
     if (previousPrintState !== null && previousPrintState !== nextState) {
       addActivity('print', `dashboard.activity.printState.${nextState}`, printStats.filename)
@@ -1053,7 +1080,9 @@ export const usePrinterStore = defineStore('printer', () => {
   }
 
   function mergeStatus(status: Record<string, unknown>, eventtime?: number): void {
-    mergePrintStats(status.print_stats)
+    const parkingChanged = mergeTimelapseParking(status)
+    if (isRecord(status.print_stats)) mergePrintStats(status.print_stats)
+    else if (parkingChanged) applyPrintState()
     mergeVirtualSdcard(status.virtual_sdcard)
     mergeDisplayStatus(status.display_status)
     mergeLeveling(status)
@@ -1816,6 +1845,8 @@ export const usePrinterStore = defineStore('printer', () => {
   function printerChanged(): void {
     detectedPrinterName.value = null
     Object.assign(printStats, initialPrintStats())
+    klipperPrintState = printStats.state
+    timelapseParked = false
     Object.assign(virtualSdcard, initialVirtualSdcard())
     Object.assign(motion, initialMotion())
     Object.assign(extruder, initialExtruder())

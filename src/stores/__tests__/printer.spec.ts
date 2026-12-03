@@ -150,6 +150,72 @@ describe('printer store', () => {
     expect(printer.motion.livePositionEventtime).toBe(2)
   })
 
+  it('reads a timelapse parking pause as printing, and a real pause as paused', () => {
+    const moonraker = useMoonrakerStore()
+    let snapshotHandler: ObjectSnapshotHandler | undefined
+    let statusHandler: NotificationHandler | undefined
+    vi.spyOn(moonraker, 'setObjectSubscription').mockResolvedValue(undefined)
+    vi.spyOn(moonraker, 'onObjectSnapshot').mockImplementation((handler) => {
+      snapshotHandler = handler
+      return () => undefined
+    })
+    vi.spyOn(moonraker, 'onNotification').mockImplementation((method, handler) => {
+      if (method === 'notify_status_update') statusHandler = handler
+      return () => undefined
+    })
+    const update = (status: Record<string, unknown>) =>
+      statusHandler?.({ jsonrpc: '2.0', method: 'notify_status_update', params: [status] })
+    const frameMacro = 'gcode_macro TIMELAPSE_TAKE_FRAME'
+    const pauseActivities = () =>
+      printer.activities.filter((item) => item.titleKey === 'dashboard.activity.printState.paused')
+
+    const printer = usePrinterStore()
+    printer.start()
+    snapshotHandler?.({
+      eventtime: 1,
+      status: { print_stats: { state: 'printing', filename: 'part.gcode' } },
+    })
+
+    // The macro raises its flag and pauses in the same script, so both arrive together.
+    update({ [frameMacro]: { is_paused: true }, print_stats: { state: 'paused' } })
+    expect(printer.printStats.state).toBe('printing')
+    expect(printer.isPaused).toBe(false)
+
+    update({ print_stats: { state: 'printing' } })
+    update({ [frameMacro]: { is_paused: false } })
+    expect(printer.printStats.state).toBe('printing')
+    expect(pauseActivities()).toHaveLength(0)
+
+    update({ print_stats: { state: 'paused' } })
+    expect(printer.printStats.state).toBe('paused')
+    expect(printer.isPaused).toBe(true)
+    expect(pauseActivities()).toHaveLength(1)
+  })
+
+  it('shows a paused print once the timelapse flag drops without a state change', () => {
+    const moonraker = useMoonrakerStore()
+    let statusHandler: NotificationHandler | undefined
+    vi.spyOn(moonraker, 'setObjectSubscription').mockResolvedValue(undefined)
+    vi.spyOn(moonraker, 'onObjectSnapshot').mockImplementation(() => () => undefined)
+    vi.spyOn(moonraker, 'onNotification').mockImplementation((method, handler) => {
+      if (method === 'notify_status_update') statusHandler = handler
+      return () => undefined
+    })
+    const update = (status: Record<string, unknown>) =>
+      statusHandler?.({ jsonrpc: '2.0', method: 'notify_status_update', params: [status] })
+
+    const printer = usePrinterStore()
+    printer.start()
+    update({
+      'gcode_macro TIMELAPSE_TAKE_FRAME': { is_paused: true },
+      print_stats: { state: 'paused' },
+    })
+    expect(printer.printStats.state).toBe('printing')
+
+    update({ 'gcode_macro TIMELAPSE_TAKE_FRAME': { is_paused: false } })
+    expect(printer.printStats.state).toBe('paused')
+  })
+
   it('builds bounded commands and never retries failed mutations', async () => {
     const moonraker = useMoonrakerStore()
     const rpcCall = vi.spyOn(moonraker, 'rpcCall').mockRejectedValue(new Error('offline'))

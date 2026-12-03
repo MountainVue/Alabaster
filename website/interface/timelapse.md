@@ -27,6 +27,26 @@ until rendering completes; the list then updates by itself.
 
 ## While it is recording
 
+The Recording panel follows the print being recorded: the last frame taken,
+how many frames there are, and roughly how long the video will run. Turn
+recording on or off, and choose whether a print renders by itself when it ends,
+without leaving the page.
+
+**Render** turns the frames left from the last print into a video, for
+example after a cancelled print or with rendering at the end turned off. It is
+available once the print has ended, and its progress is shown as it runs, also
+when the render was started from another interface.
+
+The panel warns you when:
+
+- Klipper has no timelapse macros. Add `[include timelapse.cfg]` to
+  `printer.cfg`.
+- A print recording every layer has reached layer six without a single frame.
+  The slicer is not calling `TIMELAPSE_TAKE_FRAME` at layer changes.
+
+**Settings** opens [Settings › Timelapse](/interface/settings#timelapse), where
+the camera, capture mode, parking, and video options are set.
+
 Timelapse runs a macro on every layer. This adds messages to the console.
 
 The console's **Hide timelapse commands** filter removes these messages. This

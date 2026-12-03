@@ -143,6 +143,7 @@ describe('a farm connection', () => {
     expect(Object.keys(objects).sort()).toEqual([
       'display_status',
       'extruder',
+      'gcode_macro TIMELAPSE_TAKE_FRAME',
       'heater_bed',
       'print_stats',
       'toolhead',

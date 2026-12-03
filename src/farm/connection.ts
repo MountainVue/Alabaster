@@ -4,6 +4,7 @@ import {
   readHeater,
   readJob,
   readQueue,
+  timelapseFrameMacro,
   toKlipperState,
   toPrintState,
 } from '@/farm/snapshot'
@@ -275,7 +276,7 @@ export class FarmConnection {
     const toolhead = this.objects.toolhead ?? null
 
     this.patch({
-      state: toPrintState(printStats?.state),
+      state: toPrintState(printStats?.state, this.objects[timelapseFrameMacro]?.is_paused === true),
       homedAxes:
         toolhead && typeof toolhead.homed_axes === 'string'
           ? toolhead.homed_axes.toLowerCase()
