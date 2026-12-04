@@ -9448,6 +9448,27 @@ input.z-axis__slider:disabled::-moz-range-thumb {
 }
 
 /*
+ * The editor's Save and Cancel close the whole form, Camera hardware
+ * included, because the hidden-control choices made there are saved by
+ * Save. Pinned to the bottom of the scroll region while the editor is on
+ * screen, so a change made at the top of a long editor is saved without
+ * scrolling past every hardware control first.
+ */
+.camera-editor__actions {
+  grid-column: 1 / -1;
+  position: sticky;
+  inset-block-end: calc(-1 * var(--page-shell-sticky-end, 0rem));
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding-block: 0.75rem;
+  border-block-start: 1px solid var(--border-subtle);
+  background: var(--surface-raised);
+}
+
+/*
  * The camera's hardware controls take the left column under the form, so the
  * preview keeps its sticky column beside them and nothing scrolls behind it.
  */
@@ -9455,8 +9476,13 @@ input.z-axis__slider:disabled::-moz-range-thumb {
   .camera-editor--hardware {
     grid-template-areas:
       'fields preview'
-      'hardware preview';
-    grid-template-rows: auto 1fr;
+      'hardware preview'
+      'actions actions';
+    grid-template-rows: auto 1fr auto;
+  }
+
+  .camera-editor--hardware > .camera-editor__actions {
+    grid-area: actions;
   }
 
   .camera-editor--hardware > .camera-editor__fields {
@@ -10646,7 +10672,17 @@ select {
   position: relative;
 }
 
+/*
+ * `--page-shell-sticky-end` is the bottom twin of `--page-shell-pad-top`: how
+ * far an element pinned with `inset-block-end` may reach into the bottom
+ * padding. On wide screens that is the whole padding, so a pinned row sits
+ * flush with the visible bottom instead of leaving a strip where scrolled
+ * content shows beneath it. Below 64rem the padding is clearance for the
+ * floating mobile navigation, so it is zero there and a pinned row stays
+ * above that bar. `.camera-editor__actions` is the instance.
+ */
 .standard-page {
+  --page-shell-sticky-end: 1rem;
   display: flex;
   height: 100%;
   min-height: 0;
@@ -10654,7 +10690,7 @@ select {
   flex-direction: column;
   gap: 1rem;
   overscroll-behavior: contain;
-  padding-bottom: 1rem;
+  padding-bottom: var(--page-shell-sticky-end);
   scrollbar-gutter: stable;
 }
 
@@ -14222,6 +14258,7 @@ body.machine-editor-fullscreen-open {
 
   .standard-page,
   .workspace-page {
+    --page-shell-sticky-end: 0rem;
     padding-block-end: 5rem;
   }
 

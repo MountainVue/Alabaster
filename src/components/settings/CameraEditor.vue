@@ -416,6 +416,24 @@ async function runTest(): Promise<void> {
       />
       <p class="module-settings__hint">{{ t('cameras.snapshotUrlHint') }}</p>
       <p v-if="urlError" class="camera-editor__error" role="alert">{{ urlError }}</p>
+      <div v-if="camera" class="mt-2 flex flex-wrap items-center gap-2">
+        <AppButton
+          size="sm"
+          :label="t('cameras.test')"
+          :disabled="webcams.pendingCommands.test"
+          @click="runTest"
+        />
+        <p v-if="testResult" class="camera-editor__test" role="status">
+          <AppIcon
+            :name="testResult === 'reachable' ? 'check' : 'warning'"
+            class="size-4 shrink-0"
+            aria-hidden="true"
+          />
+          {{
+            testResult === 'reachable' ? t('cameras.testReachable') : t('cameras.testUnreachable')
+          }}
+        </p>
+      </div>
 
       <div v-if="traits.needsDeclaredAspectRatio" class="mt-4">
         <label for="camera-aspect" class="block text-field-label text-muted">
@@ -573,34 +591,6 @@ async function runTest(): Promise<void> {
           />
         </div>
       </div>
-
-      <div class="mt-5 flex flex-wrap items-center gap-2">
-        <AppButton
-          v-if="!camera?.isReadOnly"
-          variant="primary"
-          :label="camera ? t('cameras.update') : t('cameras.create')"
-          type="submit"
-          :disabled="!canSave || webcams.pendingCommands.save"
-        />
-        <AppButton size="sm" :label="t('cameras.cancel')" @click="emit('close')" />
-        <AppButton
-          v-if="camera"
-          size="sm"
-          :label="t('cameras.test')"
-          :disabled="webcams.pendingCommands.test"
-          @click="runTest"
-        />
-        <p v-if="testResult" class="camera-editor__test" role="status">
-          <AppIcon
-            :name="testResult === 'reachable' ? 'check' : 'warning'"
-            class="size-4 shrink-0"
-            aria-hidden="true"
-          />
-          {{
-            testResult === 'reachable' ? t('cameras.testReachable') : t('cameras.testUnreachable')
-          }}
-        </p>
-      </div>
     </div>
 
     <div class="camera-editor__preview">
@@ -620,5 +610,16 @@ async function runTest(): Promise<void> {
       v-model:device="draft.outpostDevice"
       class="border-t border-subtle pt-4"
     />
+
+    <div class="camera-editor__actions">
+      <AppButton
+        v-if="!camera?.isReadOnly"
+        variant="primary"
+        :label="camera ? t('cameras.update') : t('cameras.create')"
+        type="submit"
+        :disabled="!canSave || webcams.pendingCommands.save"
+      />
+      <AppButton size="sm" :label="t('cameras.cancel')" @click="emit('close')" />
+    </div>
   </form>
 </template>
