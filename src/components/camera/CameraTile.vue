@@ -122,7 +122,6 @@ const crosshairEnabled = computed(
 const showFrameRate = computed(
   () =>
     props.showFrameRate &&
-    !props.compact &&
     props.camera.traits.reportsFrames &&
     props.camera.extraData.hideFps !== true &&
     frameRate.value !== null &&
@@ -139,18 +138,33 @@ const canCapture = computed(
  * Counted in one-second buckets rather than smoothed: a camera dropping from 15
  * to 8 should read 8 immediately, and a rolling average would spend several
  * seconds claiming a rate the stream is no longer delivering.
+ *
+ * A rate is reported only once the current attempt has delivered a frame. A
+ * streamer can show a live picture without seeing its frames — the MJPEG
+ * `<img>` fallback for a camera host that sends no CORS headers — and counting
+ * that would read 0 fps under a moving picture.
  */
 let frames = 0
+let countsFrames = false
 let rateTimer: ReturnType<typeof setInterval> | null = null
 
 function onFrame(): void {
   frames += 1
+  countsFrames = true
+}
+
+function onStatus(next: CameraStreamStatus): void {
+  status.value = next
+  if (next !== 'connecting') return
+  countsFrames = false
+  frames = 0
+  frameRate.value = null
 }
 
 function startRateTimer(): void {
   if (rateTimer !== null) return
   rateTimer = setInterval(() => {
-    frameRate.value = frames
+    if (countsFrames) frameRate.value = frames
     frames = 0
   }, 1000)
 }
@@ -159,6 +173,7 @@ function stopRateTimer(): void {
   if (rateTimer !== null) clearInterval(rateTimer)
   rateTimer = null
   frames = 0
+  countsFrames = false
   frameRate.value = null
 }
 
@@ -391,7 +406,7 @@ async function toggleFullscreen(): Promise<void> {
         :key="retryToken"
         :camera="camera"
         :active="active"
-        @status="(next: CameraStreamStatus) => (status = next)"
+        @status="onStatus"
         @size="onSize"
         @frame="onFrame"
         @surface="(next: CameraSurface) => (surface = next)"

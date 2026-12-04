@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
-import { defineComponent, h, nextTick } from 'vue'
+import { defineComponent, h, nextTick, onMounted, type Component } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { i18n } from '@/i18n'
@@ -21,9 +21,29 @@ const SilentStreamer = defineComponent({
   },
 })
 
+/**
+ * A streamer whose picture is live, delivering `framesPerSecond` frames — zero
+ * for one that shows the picture without seeing its frames, like the MJPEG
+ * `<img>` fallback.
+ */
+let framesPerSecond = 0
+const LiveStreamer = defineComponent({
+  props: { camera: { type: Object, required: true }, active: { type: Boolean, default: false } },
+  emits: ['status', 'frame'],
+  setup(_props, { emit }) {
+    onMounted(() => {
+      emit('status', 'live')
+      if (framesPerSecond > 0) setInterval(() => emit('frame'), 1000 / framesPerSecond)
+    })
+    return () => h('canvas', { class: 'camera-frame' })
+  },
+})
+
+let streamer: Component = SilentStreamer
+
 vi.mock('@/components/camera/streamers/streamer', async (importOriginal) => {
   const original = await importOriginal<typeof import('@/components/camera/streamers/streamer')>()
-  return { ...original, streamerFor: () => SilentStreamer }
+  return { ...original, streamerFor: () => streamer }
 })
 
 const { default: CameraTile } = await import('@/components/camera/CameraTile.vue')
@@ -52,6 +72,8 @@ function mountTile() {
 describe('CameraTile', () => {
   beforeEach(() => {
     mounts = 0
+    streamer = SilentStreamer
+    framesPerSecond = 0
     vi.useFakeTimers()
   })
 
@@ -125,6 +147,50 @@ describe('CameraTile', () => {
     vi.advanceTimersByTime(3_000)
     await nextTick()
     expect(wrapper.find('.camera-tile__notice').exists()).toBe(true)
+  })
+
+  it('reads the rate frames arrive at', async () => {
+    streamer = LiveStreamer
+    framesPerSecond = 10
+    const wrapper = mountTile()
+    await nextTick()
+
+    vi.advanceTimersByTime(3_000)
+    await nextTick()
+
+    expect(wrapper.find('.camera-tile__rate').text()).toBe('10 fps')
+  })
+
+  it('reads the rate on a compact tile too, which only drops the hover actions', async () => {
+    streamer = LiveStreamer
+    framesPerSecond = 10
+    const wrapper = mount(CameraTile, {
+      props: { camera: camera(), compact: true },
+      global: { plugins: [createPinia(), i18n] },
+    })
+    await nextTick()
+
+    vi.advanceTimersByTime(3_000)
+    await nextTick()
+
+    expect(wrapper.find('.camera-tile__rate').text()).toBe('10 fps')
+    expect(wrapper.find('.camera-tile__actions').exists()).toBe(false)
+  })
+
+  /*
+   * A camera host without CORS headers is shown through an `<img>`, which never
+   * reports a frame. Counting it read "0 fps" under a moving picture.
+   */
+  it('shows no rate for a live picture whose frames it cannot see', async () => {
+    streamer = LiveStreamer
+    const wrapper = mountTile()
+    await nextTick()
+
+    vi.advanceTimersByTime(3_000)
+    await nextTick()
+
+    expect(wrapper.find('.camera-stage__label-dot--live').exists()).toBe(true)
+    expect(wrapper.find('.camera-tile__rate').exists()).toBe(false)
   })
 
   it('stops retrying once the tile is no longer being looked at', async () => {
