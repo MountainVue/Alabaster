@@ -32,6 +32,7 @@ import CameraHardware from '@/components/settings/CameraHardware.vue'
 import { dashboardColorTokens, type DashboardColorKey } from '@/dashboard/colorTokens'
 import { cameraDefaults, normalizeCamera, type Camera } from '@/features/camera/camera'
 import { cameraCrosshair, crosshairDefaultSize, resolveTokenHex } from '@/features/camera/crosshair'
+import { hiddenControlNames } from '@/features/camera/hardware'
 import {
   cameraRotations,
   cameraServiceList,
@@ -85,6 +86,8 @@ interface Draft {
   crosshairSize: number
   /** The Outpost device this camera's hardware controls write to. See ADR 0013. */
   outpostDevice: string | null
+  /** Hardware controls the owner hid because this camera ignores them. */
+  hiddenControls: string[]
 }
 
 function draftFrom(camera: Camera | null): Draft {
@@ -114,6 +117,7 @@ function draftFrom(camera: Camera | null): Draft {
       typeof camera?.extraData.alabasterOutpostDevice === 'string'
         ? camera.extraData.alabasterOutpostDevice
         : null,
+    hiddenControls: hiddenControlNames(camera?.extraData.alabasterHiddenControls),
   }
 }
 
@@ -293,6 +297,7 @@ function patchFrom(source: Draft): MoonrakerWebcamPatch {
       hideFps: source.hideFrameRate,
       ...crosshairExtraData(source),
       ...outpostExtraData(source),
+      ...hiddenControlsExtraData(source),
     },
   }
   if (props.camera) patch.uid = props.camera.uid
@@ -307,6 +312,12 @@ function outpostExtraData(source: Draft): Record<string, unknown> {
   const stored = props.camera?.extraData.alabasterOutpostDevice
   if (source.outpostDevice === null && (stored === undefined || stored === null)) return {}
   return { alabasterOutpostDevice: source.outpostDevice }
+}
+
+function hiddenControlsExtraData(source: Draft): Record<string, unknown> {
+  const stored = props.camera?.extraData.alabasterHiddenControls
+  if (source.hiddenControls.length === 0 && stored === undefined) return {}
+  return { alabasterHiddenControls: source.hiddenControls }
 }
 
 async function save(): Promise<void> {
@@ -608,6 +619,7 @@ async function runTest(): Promise<void> {
     <CameraHardware
       v-if="showsHardware"
       v-model:device="draft.outpostDevice"
+      v-model:hidden="draft.hiddenControls"
       class="border-t border-subtle pt-4"
     />
 

@@ -3570,7 +3570,12 @@
       "clamped": "Ba om {requested}; kameraet beholdt {kept}.",
       "refused": "Kameraet avviste {value}.",
       "refusedChange": "Kameraet avviste endringen.",
-      "noReply": "Ingen svar fra kameraet. Viser det det rapporterer nå."
+      "noReply": "Ingen svar fra kameraet. Viser det det rapporterer nå.",
+      "hide": "Skjul {control}",
+      "hiddenControls": "Skjulte kontroller ({count})",
+      "hiddenHint": "En skjult kontroll beholder innstillingen sin.",
+      "show": "Vis",
+      "showControl": "Vis {control}"
     },
     "errors": {
       "nameRequired": "Gi kameraet et navn.",

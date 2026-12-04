@@ -239,6 +239,59 @@ describe('camera controls store', () => {
     expect(controls.control(DEVICE, 'brightness')?.value).toBe(3)
   })
 
+  it('writes the manual value only once the mode change is confirmed', async () => {
+    let release: (() => void) | null = null
+    let revision = 1
+    const { writes } = harness({
+      'camera.list_devices': () => ({ devices: [], observed_at: 0 }),
+      'camera.set_control': async (args) => {
+        if (args.control === 'focus_automatic_continuous') {
+          await new Promise<void>((resolve) => (release = resolve))
+        }
+        return {
+          ...payload(++revision, 0),
+          control: args.control,
+          requested: args.value,
+          observed: args.value,
+          clamped: false,
+        }
+      },
+    })
+    const { controls } = await boot()
+
+    controls.setControl(DEVICE, 'focus_automatic_continuous', 0, {
+      control: 'focus_absolute',
+      value: 68,
+    })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(writes().map(([, args]) => args.control)).toEqual(['focus_automatic_continuous'])
+
+    release!()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(writes().map(([, args]) => [args.control, args.value])).toEqual([
+      ['focus_automatic_continuous', 0],
+      ['focus_absolute', 68],
+    ])
+  })
+
+  it('drops the manual value when the mode change is refused', async () => {
+    const { writes } = harness({
+      'camera.list_devices': () => ({ devices: [], observed_at: 0 }),
+      'camera.get_controls': () => payload(1, 0),
+      'camera.set_control': () => {
+        throw refusal('driver_rejected')
+      },
+    })
+    const { controls } = await boot()
+
+    controls.setControl(DEVICE, 'focus_automatic_continuous', 0, {
+      control: 'focus_absolute',
+      value: 68,
+    })
+    await vi.advanceTimersByTimeAsync(WRITE_INTERVAL_MS * 2)
+    expect(writes().map(([, args]) => args.control)).toEqual(['focus_automatic_continuous'])
+  })
+
   it('reports the value the camera kept when it clamps a write', async () => {
     harness({
       'camera.list_devices': () => ({ devices: [], observed_at: 0 }),

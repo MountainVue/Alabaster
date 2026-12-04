@@ -85,7 +85,9 @@ const wndz: OutpostDevice = {
   shared_serial: false,
 }
 
-function setup(options: { devices?: OutpostDevice[]; link?: string | null } = {}) {
+function setup(
+  options: { devices?: OutpostDevice[]; link?: string | null; hidden?: string[] } = {},
+) {
   const pinia = createPinia()
   setActivePinia(pinia)
   useAvailabilityStore().moonrakerConnected({ klippy_connected: true, klippy_state: 'ready' })
@@ -117,7 +119,11 @@ function setup(options: { devices?: OutpostDevice[]; link?: string | null } = {}
   const watchDevice = vi.spyOn(store, 'watchDevice').mockReturnValue(release)
   const setControl = vi.spyOn(store, 'setControl').mockImplementation(() => undefined)
   const wrapper = mount(CameraHardware, {
-    props: { device: options.link === undefined ? DEVICE : options.link },
+    props: {
+      device: options.link === undefined ? DEVICE : options.link,
+      hidden: options.hidden ?? [],
+      'onUpdate:hidden': (hidden: string[]) => wrapper.setProps({ hidden }),
+    },
     global: { plugins: [pinia, i18n] },
     attachTo: document.body,
   })
@@ -178,11 +184,26 @@ describe('CameraHardware', () => {
 
   it('writes checkboxes as 0 and 1 and menus as their numeric value', async () => {
     const { wrapper, setControl } = setup()
-    await checkboxNamed(wrapper, 'Autofocus').setValue(false)
-    expect(setControl).toHaveBeenLastCalledWith(DEVICE, 'focus_automatic_continuous', 0)
+    await checkboxNamed(wrapper, 'Lower the frame rate in dim light').setValue(true)
+    expect(setControl).toHaveBeenLastCalledWith(DEVICE, 'exposure_dynamic_framerate', 1)
 
     expect(wrapper.text()).toContain('50 Hz')
     expect(wrapper.text()).toContain('Aperture priority')
+  })
+
+  it('writes the focus position on screen when autofocus is switched off', async () => {
+    const { wrapper, setControl } = setup()
+    await checkboxNamed(wrapper, 'Autofocus').setValue(false)
+    expect(setControl).toHaveBeenLastCalledWith(DEVICE, 'focus_automatic_continuous', 0, {
+      control: 'focus_absolute',
+      value: 68,
+    })
+
+    await checkboxNamed(wrapper, 'Automatic white balance').setValue(false)
+    expect(setControl).toHaveBeenLastCalledWith(DEVICE, 'white_balance_automatic', 0, {
+      control: 'white_balance_temperature',
+      value: 4600,
+    })
   })
 
   it('keeps a pending value on screen instead of the last read', () => {
@@ -244,5 +265,45 @@ describe('CameraHardware', () => {
     expect(wrapper.text()).toContain('Not linked')
     expect(wrapper.find('.camera-hardware__group').exists()).toBe(false)
     expect(watchDevice).not.toHaveBeenCalled()
+  })
+
+  it('moves a hidden control out of its group without writing it', async () => {
+    const { wrapper, setControl } = setup()
+    await wrapper.get('button[aria-label="Hide Autofocus"]').trigger('click')
+    await wrapper.get('button[aria-label="Hide Focus position"]').trigger('click')
+
+    expect(wrapper.emitted('update:hidden')?.at(-1)).toEqual([
+      ['focus_automatic_continuous', 'focus_absolute'],
+    ])
+    const headings = wrapper
+      .findAll('.camera-hardware__group > .text-row-name')
+      .map((h) => h.text())
+    expect(headings).not.toContain('Focus')
+    expect(setControl).not.toHaveBeenCalled()
+  })
+
+  it('lists hidden controls with their setting and shows one again', async () => {
+    const { wrapper, setControl } = setup({
+      hidden: ['focus_automatic_continuous', 'focus_absolute', 'pan_absolute'],
+    })
+    const toggle = wrapper.get('.camera-hardware__hidden > button')
+    expect(toggle.text()).toBe('Hidden controls (2)')
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+
+    await toggle.trigger('click')
+    const rows = wrapper
+      .findAll('.camera-hardware__hidden-name')
+      .map((name) => name.text().replace(/\s+/g, ' '))
+    expect(rows).toEqual(['Autofocus On', 'Focus position 68'])
+
+    await wrapper.get('button[aria-label="Show Autofocus"]').trigger('click')
+    expect(wrapper.emitted('update:hidden')?.at(-1)).toEqual([['focus_absolute', 'pan_absolute']])
+    expect(checkboxNamed(wrapper, 'Autofocus').element).toHaveProperty('checked', true)
+    expect(setControl).not.toHaveBeenCalled()
+  })
+
+  it('draws no hidden list while nothing this camera reports is hidden', () => {
+    const { wrapper } = setup({ hidden: ['pan_absolute'] })
+    expect(wrapper.find('.camera-hardware__hidden').exists()).toBe(false)
   })
 })

@@ -106,6 +106,18 @@ export function groupControls(controls: readonly OutpostControl[]): HardwareGrou
   })
 }
 
+/**
+ * The controls the owner hid for one camera, read from its
+ * `extra_data.alabasterHiddenControls`. A camera can report a control its
+ * firmware ignores — a fixed-focus lens advertising autofocus, with the driver
+ * accepting every write — and nothing in V4L2 tells it from a working one, so
+ * the list is the owner's and only ever names controls by their kernel name.
+ */
+export function hiddenControlNames(value: unknown): string[] {
+  if (!Array.isArray(value)) return []
+  return [...new Set(value.filter((name): name is string => typeof name === 'string'))]
+}
+
 /** The translation key for a known control, or null for one only the driver names. */
 export function controlLabelKey(name: string): string | null {
   const known = knownControls[name]
@@ -172,6 +184,44 @@ export function menuEntryKey(control: string, value: number): string | null {
 }
 
 const MANUAL_EXPOSURE = 1
+const SHUTTER_PRIORITY = 2
+
+const manualCounterparts: Record<
+  string,
+  { readonly names: readonly string[]; manual: (value: number) => boolean }
+> = {
+  focus_automatic_continuous: { names: ['focus_absolute'], manual: (value) => value === 0 },
+  focus_auto: { names: ['focus_absolute'], manual: (value) => value === 0 },
+  white_balance_automatic: { names: ['white_balance_temperature'], manual: (value) => value === 0 },
+  white_balance_temperature_auto: {
+    names: ['white_balance_temperature'],
+    manual: (value) => value === 0,
+  },
+  auto_exposure: {
+    names: ['exposure_time_absolute', 'exposure_absolute'],
+    manual: (value) => value === MANUAL_EXPOSURE || value === SHUTTER_PRIORITY,
+  },
+  exposure_auto: {
+    names: ['exposure_time_absolute', 'exposure_absolute'],
+    manual: (value) => value === MANUAL_EXPOSURE || value === SHUTTER_PRIORITY,
+  },
+}
+
+/**
+ * The control an automatic mode hands back to the reader when this write
+ * switches it off, or null when the write leaves it automatic. Its value on
+ * screen is written straight after the mode, so the camera takes the value
+ * the reader can see rather than whatever the automatic mode left behind.
+ */
+export function manualCounterpart(
+  name: string,
+  value: number,
+  siblings: readonly OutpostControl[],
+): OutpostControl | null {
+  const pair = manualCounterparts[name]
+  if (!pair?.manual(value)) return null
+  return siblings.find((item) => pair.names.includes(item.name)) ?? null
+}
 
 /**
  * Why an inactive control is inactive, as the control that governs it. The

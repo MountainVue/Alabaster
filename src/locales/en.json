@@ -3570,7 +3570,12 @@
       "clamped": "Asked for {requested}; the camera kept {kept}.",
       "refused": "The camera refused {value}.",
       "refusedChange": "The camera refused the change.",
-      "noReply": "No reply from the camera. Showing what it reports now."
+      "noReply": "No reply from the camera. Showing what it reports now.",
+      "hide": "Hide {control}",
+      "hiddenControls": "Hidden controls ({count})",
+      "hiddenHint": "A hidden control keeps its current setting.",
+      "show": "Show",
+      "showControl": "Show {control}"
     },
     "errors": {
       "nameRequired": "Give the camera a name.",

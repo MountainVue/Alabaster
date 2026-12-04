@@ -45,8 +45,16 @@ export interface ControlWrite {
   observed: number | null
 }
 
+/** A second control written once the first write is confirmed. */
+export interface FollowUpWrite {
+  control: string
+  value: number
+}
+
 interface WriteSlot {
   queued: number | null
+  /** Sent after `queued` lands; a newer value replaces both. */
+  followUp: FollowUpWrite | null
   inFlight: boolean
   timer: ReturnType<typeof setTimeout> | null
   lastSentAt: number
@@ -163,7 +171,13 @@ export const useCameraControlsStore = defineStore('cameraControls', () => {
   function slotFor(key: string): WriteSlot {
     let slot = slots.get(key)
     if (!slot) {
-      slot = { queued: null, inFlight: false, timer: null, lastSentAt: -Infinity }
+      slot = {
+        queued: null,
+        followUp: null,
+        inFlight: false,
+        timer: null,
+        lastSentAt: -Infinity,
+      }
       slots.set(key, slot)
     }
     return slot
@@ -181,9 +195,11 @@ export const useCameraControlsStore = defineStore('cameraControls', () => {
   async function send(device: string, name: string, slot: WriteSlot): Promise<void> {
     const value = slot.queued
     if (value === null) return
+    const followUp = slot.followUp
     const key = writeKey(device, name)
     const current = generation
     slot.queued = null
+    slot.followUp = null
     slot.inFlight = true
     slot.lastSentAt = Date.now()
     writes[key] = { value, status: 'pending', reason: null, observed: null }
@@ -201,12 +217,14 @@ export const useCameraControlsStore = defineStore('cameraControls', () => {
       } else {
         delete writes[key]
       }
+      if (followUp) setControl(device, followUp.control, followUp.value)
     } catch (error) {
       if (current !== generation) return
       const reason = outpostErrorReason(error)
       // A refused or lost write is not retried, and nor is anything that was
       // queued behind it: the reader decides whether to try again.
       slot.queued = null
+      slot.followUp = null
       writes[key] = {
         value,
         status:
@@ -229,12 +247,20 @@ export const useCameraControlsStore = defineStore('cameraControls', () => {
   /**
    * Writes a raw device value. Called on every input event of a dragged
    * slider; at most one write per control is sent per `WRITE_INTERVAL_MS`,
-   * and the latest value is always the last one sent.
+   * and the latest value is always the last one sent. `followUp` is written
+   * only once this value is confirmed, for a value its own control's mode
+   * refuses until then.
    */
-  function setControl(device: string, name: string, value: number): void {
+  function setControl(
+    device: string,
+    name: string,
+    value: number,
+    followUp: FollowUpWrite | null = null,
+  ): void {
     const key = writeKey(device, name)
     const slot = slotFor(key)
     slot.queued = value
+    slot.followUp = followUp
     writes[key] = { value, status: 'pending', reason: null, observed: null }
     schedule(device, name, slot)
   }

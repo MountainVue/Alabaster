@@ -74,8 +74,16 @@ focus, white balance, brightness, contrast, and whatever else the camera
 offers. Pick the camera's device once; the link is saved with the camera.
 Each change goes to the camera as you make it, so the preview shows the result
 and everyone watching that camera sees it too. These settings are not part of
-Save or Cancel. A value the camera sets itself, such as exposure time in an
-automatic mode, is shown but locked, with the mode that controls it.
+Save or Cancel. Outpost 0.2 and later puts them back after the printer restarts
+or the camera is replugged. A value the camera sets itself, such as exposure time in an
+automatic mode, is shown but locked, with the mode that controls it. Turning
+the automatic mode off sends the value shown, so the camera matches the editor.
+
+Some cameras list settings they do not have, such as autofocus on a
+fixed-focus lens. Hide each one with the button beside it. Hidden settings are
+saved with the camera when you select Save, for everyone using the printer,
+and stay listed under **Hidden controls** with their current value, where
+**Show** brings one back. Hiding a setting does not change it.
 
 Toggle a camera on or off from its row. Every Camera dashboard module respects
 this switch. A camera declared directly in `moonraker.conf` is shown but not

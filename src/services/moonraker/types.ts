@@ -252,6 +252,11 @@ export interface MoonrakerWebcamExtraData {
    * URL, or null once the owner has unlinked it. See ADR 0013.
    */
   alabasterOutpostDevice?: string | null
+  /**
+   * Kernel names of the hardware controls the owner hid because this camera
+   * reports them and ignores them. Hiding never writes the control. See ADR 0013.
+   */
+  alabasterHiddenControls?: string[]
   [key: string]: unknown
 }
 

@@ -8,21 +8,26 @@
  * once and the value shown is always the camera's read-back; Save and Cancel
  * never touch the hardware. Only the device link is form state: it is the
  * webcam's `extra_data.alabasterOutpostDevice`, chosen by the owner and saved
- * with the camera, never inferred from the stream URL.
+ * with the camera, never inferred from the stream URL — and so is the list of
+ * controls the owner hid, `extra_data.alabasterHiddenControls`. Hiding a
+ * control only moves it into the Hidden controls list; it is never written.
  */
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import AppButton from '@/components/AppButton.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import AppSelect, { type AppSelectOption } from '@/components/AppSelect.vue'
 import AppSlider from '@/components/AppSlider.vue'
 import AvailabilityRegion from '@/components/AvailabilityRegion.vue'
+import DisclosureReveal from '@/components/DisclosureReveal.vue'
 import {
   controlLabelKey,
   displayScale,
   driverControlLabel,
   groupControls,
   inactiveReason,
+  manualCounterpart,
   menuEntryKey,
 } from '@/features/camera/hardware'
 import type { OutpostControl, OutpostDevice } from '@/services/outpost/protocol'
@@ -31,6 +36,8 @@ import { useOutpostStore } from '@/stores/outpost'
 
 /** The linked Outpost device ID, or null when the camera is not linked. */
 const link = defineModel<string | null>('device', { required: true })
+/** Kernel names of the controls the owner hid for this camera. */
+const hidden = defineModel<string[]>('hidden', { default: () => [] })
 
 const { t } = useI18n({ useScope: 'global' })
 const outpost = useOutpostStore()
@@ -79,7 +86,41 @@ function changeDevice(value: string): void {
 
 const entry = computed(() => (link.value === null ? null : cameraControls.controls[link.value]))
 const allControls = computed(() => entry.value?.payload?.controls ?? [])
-const groups = computed(() => (missing.value ? [] : groupControls(allControls.value)))
+const allGroups = computed(() => (missing.value ? [] : groupControls(allControls.value)))
+const groups = computed(() =>
+  allGroups.value.flatMap((group) => {
+    const controls = group.controls.filter((control) => !hidden.value.includes(control.name))
+    return controls.length === 0 ? [] : [{ ...group, controls }]
+  }),
+)
+/** Only names this camera reports: a name kept from another device lists nothing. */
+const hiddenControls = computed(() =>
+  allGroups.value.flatMap((group) =>
+    group.controls.filter((control) => hidden.value.includes(control.name)),
+  ),
+)
+const hiddenOpen = ref(false)
+
+watch(
+  () => hiddenControls.value.length,
+  (count) => {
+    if (count === 0) hiddenOpen.value = false
+  },
+)
+
+function hide(control: OutpostControl): void {
+  if (!hidden.value.includes(control.name)) hidden.value = [...hidden.value, control.name]
+}
+
+function show(control: OutpostControl): void {
+  hidden.value = hidden.value.filter((name) => name !== control.name)
+}
+
+/** Which line the Hide button is centred on; see `.camera-hardware__item`. */
+function itemKind(control: OutpostControl): 'slider' | 'bool' | 'menu' {
+  if (control.type === 'int') return 'slider'
+  return control.type === 'bool' ? 'bool' : 'menu'
+}
 const readFailed = computed(
   () => !missing.value && entry.value?.stale === true && entry.value.payload === null,
 )
@@ -146,7 +187,15 @@ function menuOptions(control: OutpostControl): AppSelectOption[] {
 
 function write(control: OutpostControl, raw: number): void {
   if (link.value === null) return
-  cameraControls.setControl(link.value, control.name, raw)
+  const manual = manualCounterpart(control.name, raw, allControls.value)
+  if (manual === null || typeof manual.value !== 'number') {
+    cameraControls.setControl(link.value, control.name, raw)
+    return
+  }
+  cameraControls.setControl(link.value, control.name, raw, {
+    control: manual.name,
+    value: rawValue(manual),
+  })
 }
 
 function commitSlider(control: OutpostControl, value: number): void {
@@ -185,12 +234,12 @@ function clampedNote(control: OutpostControl): string | null {
   })
 }
 
-/**
- * A checkbox with nothing under it stands bare in the group, so the shared
- * spacing between consecutive `check-row`s applies to it as it does elsewhere.
- */
-function hasMessage(control: OutpostControl): boolean {
-  return note(control) !== null || clampedNote(control) !== null || writeError(control) !== null
+/** What a hidden control is set to, so a setting still in force stays in sight. */
+function currentValue(control: OutpostControl): string {
+  const raw = rawValue(control)
+  if (control.type === 'bool') return raw !== 0 ? t('cameras.on') : t('cameras.off')
+  if (control.type === 'int') return formatValue(control, raw)
+  return menuLabel(control, raw)
 }
 
 function writeError(control: OutpostControl): string | null {
@@ -231,17 +280,13 @@ function writeError(control: OutpostControl): string | null {
 
       <div v-for="group in groups" :key="group.key" class="camera-hardware__group">
         <p class="text-row-name">{{ t(`cameras.hardware.groups.${group.key}`) }}</p>
-        <template v-for="control in group.controls" :key="control.name">
-          <label v-if="control.type === 'bool' && !hasMessage(control)" class="check-row">
-            <input
-              type="checkbox"
-              :checked="rawValue(control) !== 0"
-              :disabled="!control.editable"
-              @change="write(control, ($event.target as HTMLInputElement).checked ? 1 : 0)"
-            />
-            <span>{{ labelFor(control) }}</span>
-          </label>
-          <div v-else>
+        <div
+          v-for="control in group.controls"
+          :key="control.name"
+          class="camera-hardware__item"
+          :class="`camera-hardware__item--${itemKind(control)}`"
+        >
+          <div>
             <AppSlider
               v-if="control.type === 'int'"
               :model-value="scaled(control, rawValue(control))"
@@ -286,7 +331,49 @@ function writeError(control: OutpostControl): string | null {
               {{ writeError(control) }}
             </p>
           </div>
-        </template>
+          <AppButton
+            variant="quiet"
+            icon-only
+            icon="hide"
+            :aria-label="t('cameras.hardware.hide', { control: labelFor(control) })"
+            :title="t('cameras.hardware.hide', { control: labelFor(control) })"
+            @click="hide(control)"
+          />
+        </div>
+      </div>
+
+      <div v-if="hiddenControls.length > 0" class="camera-hardware__hidden">
+        <AppButton
+          variant="quiet"
+          :icon="hiddenOpen ? 'collapse' : 'expand'"
+          :label="t('cameras.hardware.hiddenControls', { count: hiddenControls.length })"
+          :aria-expanded="hiddenOpen"
+          aria-controls="camera-hardware-hidden"
+          @click="hiddenOpen = !hiddenOpen"
+        />
+        <DisclosureReveal :open="hiddenOpen">
+          <div id="camera-hardware-hidden">
+            <p class="module-settings__hint">{{ t('cameras.hardware.hiddenHint') }}</p>
+            <ul class="camera-hardware__hidden-list">
+              <li
+                v-for="control in hiddenControls"
+                :key="control.name"
+                class="camera-hardware__hidden-row"
+              >
+                <span class="camera-hardware__hidden-name">
+                  {{ labelFor(control) }}
+                  <span class="camera-hardware__hidden-value">{{ currentValue(control) }}</span>
+                </span>
+                <AppButton
+                  variant="quiet"
+                  :label="t('cameras.hardware.show')"
+                  :aria-label="t('cameras.hardware.showControl', { control: labelFor(control) })"
+                  @click="show(control)"
+                />
+              </li>
+            </ul>
+          </div>
+        </DisclosureReveal>
       </div>
     </AvailabilityRegion>
   </div>

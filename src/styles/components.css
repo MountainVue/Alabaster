@@ -9514,6 +9514,56 @@ input.z-axis__slider:disabled::-moz-range-thumb {
   margin-block-start: 1.25rem;
 }
 
+/*
+ * Every control carries its own Hide button. A camera can report a control
+ * its firmware ignores — a fixed-focus lens advertising autofocus — and
+ * nothing in V4L2 tells it from a working one, so the owner hides it.
+ */
+.camera-hardware__item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  align-items: start;
+}
+
+/*
+ * The Hide button is centred on the control's label line: a checkbox row is
+ * the button's own height, a slider's label row sits under its 1rem
+ * clearance, and a menu's label is one text line above its field.
+ */
+.camera-hardware__item--slider > .button {
+  margin-block-start: 0.625rem;
+}
+
+.camera-hardware__item--menu > .button {
+  margin-block-start: -0.4rem;
+}
+
+.camera-hardware__hidden {
+  margin-block-start: 1.25rem;
+  padding-block-start: 1rem;
+  border-block-start: 1px solid var(--border-subtle);
+}
+
+.camera-hardware__hidden-list {
+  display: grid;
+  gap: 0.25rem;
+  margin-block-start: 0.5rem;
+}
+
+.camera-hardware__hidden-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.camera-hardware__hidden-value {
+  margin-inline-start: 0.5rem;
+  color: var(--text-muted);
+  font-size: var(--text-hint-size);
+}
+
 .camera-hardware__note {
   margin-block-start: 0;
   color: var(--text-muted);
