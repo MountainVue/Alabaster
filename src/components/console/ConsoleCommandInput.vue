@@ -337,8 +337,10 @@ defineExpose({ fill, focus })
           text without measuring the caret in pixels.
         -->
         <div v-if="suggestedParam" class="console-prompt__ghost" aria-hidden="true">
-          <span class="console-prompt__ghost-typed">{{ draft }}</span
-          ><span class="console-prompt__ghost-suggestion">{{ suggestedParam.name }}=</span>
+          <span class="console-prompt__ghost-typed">{{ draft }}</span><span
+            class="console-prompt__ghost-suggestion"
+            >{{ suggestedParam.name }}=</span
+          >
         </div>
         <textarea
           id="console-command"

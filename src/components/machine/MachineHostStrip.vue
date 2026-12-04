@@ -153,8 +153,7 @@ const power = computed(() => {
         <div class="machine-stat">
           <dt><AppIcon name="processor" aria-hidden="true" />{{ t('machine.system.cpu') }}</dt>
           <dd class="machine-stat__value">
-            <strong>{{ machine.cpuUsage }}</strong
-            ><span>%</span>
+            <strong>{{ machine.cpuUsage }}</strong><span>%</span>
           </dd>
           <dd
             class="machine-meter__track"
@@ -170,8 +169,7 @@ const power = computed(() => {
         <div class="machine-stat">
           <dt><AppIcon name="ram" aria-hidden="true" />{{ t('machine.system.memory') }}</dt>
           <dd class="machine-stat__value">
-            <strong>{{ machine.memoryUsage }}</strong
-            ><span>%</span>
+            <strong>{{ machine.memoryUsage }}</strong><span>%</span>
           </dd>
           <dd
             class="machine-meter__track"
@@ -189,8 +187,7 @@ const power = computed(() => {
             }}
           </dt>
           <dd class="machine-stat__value">
-            <strong>{{ Math.round(machine.procStats.cpu_temp) }}</strong
-            ><span>°C</span>
+            <strong>{{ Math.round(machine.procStats.cpu_temp) }}</strong><span>°C</span>
           </dd>
           <dd class="machine-stat__detail">{{ t('machine.system.temperatureSource') }}</dd>
         </div>
@@ -198,11 +195,9 @@ const power = computed(() => {
           <dt><AppIcon name="history" aria-hidden="true" />{{ t('machine.system.uptime') }}</dt>
           <dd class="machine-stat__value">
             <template v-if="uptime.days > 0">
-              <strong>{{ uptime.days }}</strong
-              ><span>{{ t('machine.system.uptimeDays') }}</span>
+              <strong>{{ uptime.days }}</strong><span>{{ t('machine.system.uptimeDays') }}</span>
             </template>
-            <strong>{{ uptime.hours }}</strong
-            ><span>{{ t('machine.system.uptimeHours') }}</span>
+            <strong>{{ uptime.hours }}</strong><span>{{ t('machine.system.uptimeHours') }}</span>
           </dd>
           <dd v-if="bootedAt" class="machine-stat__detail">
             {{ t('machine.system.uptimeSince', { time: bootedAt }) }}
@@ -211,8 +206,7 @@ const power = computed(() => {
         <div v-if="primaryNetwork" class="machine-stat">
           <dt><AppIcon name="lan" aria-hidden="true" />{{ t('machine.system.network') }}</dt>
           <dd class="machine-stat__value">
-            <strong>{{ primaryNetwork.value }}</strong
-            ><span>{{ primaryNetwork.unit }}</span>
+            <strong>{{ primaryNetwork.value }}</strong><span>{{ primaryNetwork.unit }}</span>
           </dd>
           <dd class="machine-stat__detail">{{ primaryNetwork.detail }}</dd>
         </div>

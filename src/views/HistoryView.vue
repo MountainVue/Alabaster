@@ -525,8 +525,7 @@ function requestReprint(job: HistoryJob): void {
               </dt>
               <dd class="machine-stat__value">
                 <template v-for="part in durationParts(history.totals.printTime)" :key="part.unit">
-                  <strong>{{ part.value }}</strong
-                  ><span>{{ part.unit }}</span>
+                  <strong>{{ part.value }}</strong><span>{{ part.unit }}</span>
                 </template>
               </dd>
               <dd class="machine-stat__detail">{{ t('history.totals.printingDetail') }}</dd>
@@ -542,8 +541,7 @@ function requestReprint(job: HistoryJob): void {
               </dt>
               <dd class="machine-stat__value">
                 <template v-for="part in durationParts(history.totals.totalTime)" :key="part.unit">
-                  <strong>{{ part.value }}</strong
-                  ><span>{{ part.unit }}</span>
+                  <strong>{{ part.value }}</strong><span>{{ part.unit }}</span>
                 </template>
               </dd>
               <dd class="machine-stat__detail">{{ t('history.totals.occupiedDetail') }}</dd>
@@ -552,8 +550,7 @@ function requestReprint(job: HistoryJob): void {
               <dt><AppIcon name="pause" aria-hidden="true" />{{ t('history.totals.overhead') }}</dt>
               <dd class="machine-stat__value">
                 <template v-for="part in durationParts(overheadSeconds)" :key="part.unit">
-                  <strong>{{ part.value }}</strong
-                  ><span>{{ part.unit }}</span>
+                  <strong>{{ part.value }}</strong><span>{{ part.unit }}</span>
                 </template>
               </dd>
               <dd class="machine-stat__detail">
@@ -567,8 +564,7 @@ function requestReprint(job: HistoryJob): void {
                   v-for="part in filamentParts(history.totals.filamentUsed)"
                   :key="part.unit"
                 >
-                  <strong>{{ part.value }}</strong
-                  ><span>{{ part.unit }}</span>
+                  <strong>{{ part.value }}</strong><span>{{ part.unit }}</span>
                 </template>
               </dd>
               <dd class="machine-stat__detail">{{ t('history.totals.filamentDetail') }}</dd>
@@ -584,8 +580,7 @@ function requestReprint(job: HistoryJob): void {
                   v-for="part in durationParts(history.totals.longestPrint)"
                   :key="part.unit"
                 >
-                  <strong>{{ part.value }}</strong
-                  ><span>{{ part.unit }}</span>
+                  <strong>{{ part.value }}</strong><span>{{ part.unit }}</span>
                 </template>
               </dd>
               <dd class="machine-stat__detail">{{ t('history.totals.longestDetail') }}</dd>
@@ -870,10 +865,10 @@ function requestReprint(job: HistoryJob): void {
               <div class="machine-stat">
                 <dt>{{ t('history.stats.successRateLabel') }}</dt>
                 <dd class="machine-stat__value">
-                  <strong>{{ successRateValue }}</strong
-                  ><span v-if="history.windowSuccessRate !== null">{{
-                    t('history.unit.percent')
-                  }}</span>
+                  <strong>{{ successRateValue }}</strong><span
+                    v-if="history.windowSuccessRate !== null"
+                    >{{ t('history.unit.percent') }}</span
+                  >
                 </dd>
                 <dd class="machine-stat__detail">
                   {{
@@ -891,8 +886,7 @@ function requestReprint(job: HistoryJob): void {
                     v-for="part in durationParts(typicalPrint?.value ?? 0)"
                     :key="part.unit"
                   >
-                    <strong>{{ part.value }}</strong
-                    ><span>{{ part.unit }}</span>
+                    <strong>{{ part.value }}</strong><span>{{ part.unit }}</span>
                   </template>
                 </dd>
                 <dd v-if="typicalPrint" class="machine-stat__detail">
@@ -906,8 +900,7 @@ function requestReprint(job: HistoryJob): void {
                     estimateReading
                       ? signedNumberFormatter.format(Math.round(estimateReading.value * 100))
                       : t('history.noValue')
-                  }}</strong
-                  ><span v-if="estimateReading">{{ t('history.unit.percent') }}</span>
+                  }}</strong><span v-if="estimateReading">{{ t('history.unit.percent') }}</span>
                 </dd>
                 <dd v-if="estimateReading" class="machine-stat__detail">
                   {{ t('history.stats.estimateDetail', { count: estimateReading.jobs }) }}
