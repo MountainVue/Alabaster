@@ -1338,6 +1338,10 @@
       "label": "{name}: {temperature} °C, mål {target} °C",
       "labelNoReading": "{name}: ingen måling, mål {target} °C"
     },
+    "timelapse": {
+      "enabled": "Timelapse på",
+      "disabled": "Timelapse av"
+    },
     "openNavigation": "Åpne navigasjon",
     "notifications": {
       "label": "Varsler",

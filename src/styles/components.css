@@ -2263,21 +2263,25 @@ input[type='number']::-webkit-inner-spin-button {
 .header-status__label {
   display: inline-block;
   max-inline-size: 0;
-  margin-inline-start: 0;
+  margin-inline: 0;
   overflow: hidden;
   white-space: nowrap;
   opacity: 0;
   transition:
     max-inline-size var(--motion-duration-standard) var(--motion-ease-emphasized),
-    margin-inline-start var(--motion-duration-standard) var(--motion-ease-emphasized),
+    margin-inline var(--motion-duration-standard) var(--motion-ease-emphasized),
     opacity var(--motion-duration-fast) var(--motion-ease-standard);
 }
 
+/*
+ * The folded padding is sized for a circle, which would leave the unfolded
+ * label tight against the end; the end margin unfolds with the label.
+ */
 .header-status:hover .header-status__label,
 .header-status:focus-visible .header-status__label,
 .header-status--flash .header-status__label {
   max-inline-size: 16rem;
-  margin-inline-start: 0.45rem;
+  margin-inline: 0.45rem 0.3rem;
   opacity: 1;
 }
 
@@ -2384,6 +2388,68 @@ input[type='number']::-webkit-inner-spin-button {
   .header-heater__target,
   .header-heater-enter-active,
   .header-heater-leave-active {
+    transition: none;
+  }
+}
+
+/*
+ * Whether timelapse will record (HeaderTimelapse.vue): the connection pill's
+ * fold, with an icon in place of the status mark. Enabled and disabled differ
+ * in glyph (play or stop at the centre) as well as hue, so colour is never the
+ * only cue. The inline padding keeps the 1.25rem icon a true circle when
+ * folded, by the same arithmetic as `.header-status`.
+ */
+.header-timelapse {
+  padding-inline: calc(0.375rem - 1px);
+  transition:
+    opacity var(--motion-duration-standard) var(--motion-ease-standard),
+    filter var(--motion-duration-standard) var(--motion-ease-standard);
+}
+
+.header-timelapse:focus-visible {
+  outline: none;
+  border-color: var(--focus-ring);
+}
+
+.header-timelapse__icon {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  flex: 0 0 auto;
+}
+
+.header-timelapse--enabled .header-timelapse__icon {
+  color: var(--status-available);
+}
+
+.header-timelapse--disabled .header-timelapse__icon {
+  color: var(--status-danger);
+}
+
+.header-timelapse--recovering {
+  opacity: 0.76;
+  filter: saturate(0.78);
+}
+
+.header-timelapse--unavailable,
+.header-timelapse--error {
+  opacity: 0.68;
+  filter: saturate(0.58);
+}
+
+.header-timelapse-enter-active,
+.header-timelapse-leave-active {
+  transition: opacity var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.header-timelapse-enter-from,
+.header-timelapse-leave-to {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .header-timelapse,
+  .header-timelapse-enter-active,
+  .header-timelapse-leave-active {
     transition: none;
   }
 }

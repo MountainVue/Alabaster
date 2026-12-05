@@ -1338,6 +1338,10 @@
       "label": "{name}: {temperature} °C, target {target} °C",
       "labelNoReading": "{name}: no reading, target {target} °C"
     },
+    "timelapse": {
+      "enabled": "Timelapse enabled",
+      "disabled": "Timelapse disabled"
+    },
     "openNavigation": "Open navigation",
     "notifications": {
       "label": "Notifications",

@@ -11,6 +11,7 @@ import BedScrewsDialog from '@/components/BedScrewsDialog.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import HeaderCommandQueue from '@/components/HeaderCommandQueue.vue'
 import HeaderHeaters from '@/components/HeaderHeaters.vue'
+import HeaderTimelapse from '@/components/HeaderTimelapse.vue'
 import HeaderMenu from '@/components/HeaderMenu.vue'
 import MachineUpdateConsoleHost from '@/components/MachineUpdateConsoleHost.vue'
 import ManualProbeDialog from '@/components/ManualProbeDialog.vue'
@@ -734,6 +735,7 @@ async function discardPendingConfig(): Promise<void> {
                 }}</span>
               </div>
               <HeaderHeaters />
+              <HeaderTimelapse />
             </div>
           </div>
         </div>
