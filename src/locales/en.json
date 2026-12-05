@@ -1459,7 +1459,8 @@
       "jobQueue": "Job queue",
       "spool": "Spoolman",
       "sensors": "Sensors",
-      "maintenance": "Maintenance"
+      "maintenance": "Maintenance",
+      "timelapse": "Timelapse"
     },
     "layout": {
       "customize": "Customize",
@@ -2221,6 +2222,14 @@
       "dropHint": "Drop a file to upload and add it to the queue",
       "clearConfirmTitle": "Clear the queue?",
       "clearConfirm": "Are you sure you want to clear the queue?"
+    },
+    "timelapse": {
+      "showVideo": "Latest timelapse",
+      "showRecording": "Recording choices",
+      "recordingSection": "Recording",
+      "allSettings": "Open timelapse settings",
+      "allVideos": "All timelapses",
+      "renderProgress": "Rendering, {percent}%"
     },
     "surface": {
       "open": "All settings",

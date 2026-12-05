@@ -77,7 +77,7 @@ export const useTimelapseStore = defineStore('timelapse', () => {
 
   let generation = 0
   let refreshTimer: ReturnType<typeof setTimeout> | null = null
-  let started = false
+  let consumers = 0
   let stopAvailabilityWatch: WatchStopHandle | null = null
   let stopFileNotifications: (() => void) | null = null
   let stopPrinterChangeReset: (() => void) | null = null
@@ -195,9 +195,13 @@ export const useTimelapseStore = defineStore('timelapse', () => {
     failed.value = false
   }
 
+  /**
+   * Counted, so the Timelapse page and the dashboard card can each hold it: the
+   * route transition mounts the page before it unmounts the dashboard.
+   */
   function start(): void {
-    if (started) return
-    started = true
+    consumers += 1
+    if (consumers > 1) return
     stopPrinterChangeReset = moonraker.onPrinterChange(printerChanged)
     stopAvailabilityWatch = watch(
       () => availability.isMoonrakerConnected,
@@ -222,8 +226,9 @@ export const useTimelapseStore = defineStore('timelapse', () => {
   }
 
   function stop(): void {
-    if (!started) return
-    started = false
+    if (consumers === 0) return
+    consumers -= 1
+    if (consumers > 0) return
     generation += 1
     isLoading.value = false
     stopAvailabilityWatch?.()

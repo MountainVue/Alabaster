@@ -43,6 +43,9 @@ import SpoolSettingsPane from '@/components/dashboard/modules/SpoolSettingsPane.
 import TemperaturesModule from '@/components/dashboard/modules/TemperaturesModule.vue'
 import TemperaturesQuickSettings from '@/components/dashboard/modules/TemperaturesQuickSettings.vue'
 import TemperaturesSettingsPane from '@/components/dashboard/modules/TemperaturesSettingsPane.vue'
+import TimelapseModule from '@/components/dashboard/modules/TimelapseModule.vue'
+import TimelapseQuickSettings from '@/components/dashboard/modules/TimelapseQuickSettings.vue'
+import TimelapseSettingsPane from '@/components/dashboard/modules/TimelapseSettingsPane.vue'
 import type { DashboardModuleId } from '@/dashboard/layout'
 import {
   bedMeshDefaultQuickKeys,
@@ -56,6 +59,7 @@ import {
   printDefaultQuickKeys,
   spoolDefaultQuickKeys,
   temperaturesDefaultQuickKeys,
+  timelapseDefaultQuickKeys,
 } from '@/dashboard/quickSettingDefaults'
 import { i18n } from '@/i18n'
 import type { AvailabilityRequirement } from '@/stores/availability'
@@ -66,6 +70,7 @@ import { usePrinterConfigStore } from '@/stores/printerConfig'
 import { useSensorsStore } from '@/stores/sensors'
 import { useSpoolStore } from '@/stores/spool'
 import { useTelemetryStore } from '@/stores/telemetry'
+import { useTimelapseRecordingStore } from '@/stores/timelapseRecording'
 import { useWebcamsStore } from '@/stores/webcams'
 
 export interface DashboardModuleDefinition {
@@ -482,6 +487,26 @@ export const dashboardModuleRegistry: readonly DashboardModuleDefinition[] = [
     summary: () => {
       const maintenance = useMaintenanceStore()
       return maintenance.hasOverdue ? i18n.global.t('dashboard.maintenance.summaryOverdue') : null
+    },
+  },
+  {
+    id: 'timelapse',
+    titleKey: 'dashboard.modules.timelapse',
+    icon: 'timelapse',
+    requires: 'moonraker',
+    requiresComponent: 'timelapse',
+    component: markRaw(TimelapseModule),
+    hasSettings: true,
+    quickSettingsComponent: markRaw(TimelapseQuickSettings),
+    quickSettingsDefaultKeys: timelapseDefaultQuickKeys,
+    settingsComponent: markRaw(TimelapseSettingsPane),
+    // A render's progress, the one thing that changes while nobody touches the
+    // card. Whether prints are recorded is already the header's timelapse pill,
+    // which also keeps the recording store live while this card is collapsed.
+    summary: () => {
+      const progress = useTimelapseRecordingStore().render?.progress
+      if (progress === null || progress === undefined) return null
+      return `${Math.round(progress)}${i18n.global.t('dashboard.percentUnit')}`
     },
   },
 ] as const

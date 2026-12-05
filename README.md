@@ -86,7 +86,7 @@ configuration, and update the host's software. It also adds the following.
   hours, metres of filament, or days. Alabaster measures them against
   Moonraker's lifetime totals and asks before a print starts into an overdue
   one.
-- **A dashboard you build.** Fifteen modules across up to three columns, with
+- **A dashboard you build.** Sixteen modules across up to three columns, with
   separate layouts for desktop, tablet, and phone.
 - **Several printers.** Switch between saved printers from the header, and
   watch all of them at once on the Farm page.

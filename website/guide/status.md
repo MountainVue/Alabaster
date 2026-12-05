@@ -11,7 +11,7 @@ Every page below works and carries daily printing. Expect refinement before a
 
 | Page                                      | Covers                                                                                                               |
 | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| [Dashboard](/interface/overview)          | Fifteen modules, three layout profiles, presets.                                                                     |
+| [Dashboard](/interface/overview)          | Sixteen modules, three layout profiles, presets.                                                                     |
 | [Print files](/interface/print-files)     | Browsing, previews, metadata, upload, print, queue, accurate estimates.                                              |
 | [Calibration](/interface/calibration)     | Live probe map, endstops, probe accuracy, filament sensors, mesh profiles, graphs.                                   |
 | [History](/interface/history)             | Lifetime totals, statistics window, trend and distribution charts, job list.                                         |
@@ -24,12 +24,12 @@ Every page below works and carries daily printing. Expect refinement before a
 
 ## Dashboard modules
 
-All fifteen modules are shipped: Print, Camera, Temperatures, Movement,
+All sixteen modules are shipped: Print, Camera, Temperatures, Movement,
 Controls, Machine, Macros, Extruder, Spool, Sensors, Bed mesh, Job queue,
-Console, Activity, and Maintenance.
+Console, Activity, Maintenance, and Timelapse.
 
 Spool needs Moonraker's Spoolman component. Sensors needs its generic sensor
-component. A module hides itself when the printer does not have the
+component, and Timelapse its timelapse component. A module hides itself when the printer does not have the
 component it needs. Camera and Macros can each appear more than once, with
 one card per subject or group.
 

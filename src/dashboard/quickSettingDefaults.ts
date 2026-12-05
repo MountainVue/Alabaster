@@ -83,6 +83,9 @@ export const consoleDefaultQuickKeys = [
  */
 export const spoolDefaultQuickKeys = ['autoPauseOnEmpty'] as const
 
+/** Timelapse: the two sections of the card, so a card can be the player alone. */
+export const timelapseDefaultQuickKeys = ['showVideo', 'showRecording'] as const
+
 /**
  * Camera: the arrangement, and only that. It is the one setting on this card
  * that is a live judgement rather than a preference — whether several streams

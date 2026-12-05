@@ -1,6 +1,6 @@
 # Dashboard modules
 
-Alabaster's dashboard has fifteen cards. This page describes what each card
+Alabaster's dashboard has sixteen cards. This page describes what each card
 does and what settings are behind it.
 
 Every card has quick settings on the card itself, and a full settings pane
@@ -607,3 +607,27 @@ week, for an interval you already know about and have parts on order for.
 The Print card also shows an overdue warning in its header. The collapsed
 Maintenance card reads `Overdue`, never a count, since even one overdue
 interval needs attention.
+
+## Timelapse
+
+The Timelapse card requires Moonraker's timelapse component. The card does
+not appear without it.
+
+- **Latest timelapse**: Plays the newest rendered video, with its preview
+  image until you press play. A new render replaces it as soon as it is
+  finished. **All timelapses** opens the [Timelapse page](/interface/timelapse).
+- **Record prints**: Turns recording on or off for the next print.
+- **Take a frame**: Every layer, or on a timer.
+- **Move the head aside for each frame**: Parks the toolhead for every frame,
+  so the camera sees the print without the head in the way. The print pauses
+  for each one.
+- **Render when a print ends**: Renders the video by itself once the print
+  is over.
+
+While a video renders, the card shows its progress, and the collapsed card
+reads the percentage.
+
+A choice set in `moonraker.conf` is shown but cannot be changed, since
+Moonraker would restore it at its next restart. The camera, where the head
+parks, frame rate and encoding are under
+[Settings › Timelapse](/interface/settings#timelapse).

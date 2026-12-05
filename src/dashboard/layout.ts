@@ -14,6 +14,7 @@ export const dashboardModuleIds = [
   'spool',
   'sensors',
   'maintenance',
+  'timelapse',
 ] as const
 
 export type DashboardModuleId = (typeof dashboardModuleIds)[number]

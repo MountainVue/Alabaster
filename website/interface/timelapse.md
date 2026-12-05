@@ -47,6 +47,9 @@ The panel warns you when:
 **Settings** opens [Settings › Timelapse](/interface/settings#timelapse), where
 the camera, capture mode, parking, and video options are set.
 
+The [Timelapse card](/interface/modules#timelapse) puts the newest video and
+the recording switches on the dashboard.
+
 Timelapse runs a macro on every layer. This adds messages to the console.
 
 The console's **Hide timelapse commands** filter removes these messages. This

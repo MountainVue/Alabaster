@@ -1459,7 +1459,8 @@
       "jobQueue": "Jobbkø",
       "spool": "Spoolman",
       "sensors": "Sensorer",
-      "maintenance": "Vedlikehold"
+      "maintenance": "Vedlikehold",
+      "timelapse": "Timelapse"
     },
     "layout": {
       "customize": "Tilpass",
@@ -2221,6 +2222,14 @@
       "dropHint": "Slipp en fil for å laste den opp og legge den i køen",
       "clearConfirmTitle": "Tømme køen?",
       "clearConfirm": "Er du sikker på at du vil tømme køen?"
+    },
+    "timelapse": {
+      "showVideo": "Siste timelapse",
+      "showRecording": "Opptaksvalg",
+      "recordingSection": "Opptak",
+      "allSettings": "Åpne timelapse-innstillinger",
+      "allVideos": "Alle timelapser",
+      "renderProgress": "Lager video, {percent} %"
     },
     "surface": {
       "open": "Alle innstillinger",
