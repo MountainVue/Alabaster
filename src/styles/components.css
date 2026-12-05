@@ -2235,6 +2235,18 @@ input[type='number']::-webkit-inner-spin-button {
 }
 
 /*
+ * Every pill in the header's identity row shares these two measures, so their
+ * text sits the same distance from the icon and from the pill's end whatever
+ * each pill's own padding is: the gap between the leading icon or mark and the
+ * text, and the inset from the last character to the inner border.
+ */
+.header-status,
+.header-heater {
+  --header-pill-gap: 0.4rem;
+  --header-pill-end-inset: 0.625rem;
+}
+
+/*
  * A status chip, not a control: it keeps its pill and its default cursor. Its
  * height tracks the xs icon buttons beside it so the header row stays even.
  * Collapsed inline padding is sized so the content — the border plus the
@@ -2255,7 +2267,8 @@ input[type='number']::-webkit-inner-spin-button {
   border: 1px solid var(--border-subtle);
   background: var(--surface-raised);
   border-radius: 999px;
-  padding-inline: 0.5625rem;
+  --header-status-padding: 0.5625rem;
+  padding-inline: var(--header-status-padding);
   overflow: hidden;
   cursor: default;
 }
@@ -2274,14 +2287,15 @@ input[type='number']::-webkit-inner-spin-button {
 }
 
 /*
- * The folded padding is sized for a circle, which would leave the unfolded
- * label tight against the end; the end margin unfolds with the label.
+ * The folded padding is sized for a circle, not for the text, so the end
+ * margin that unfolds with the label makes up the rest of the shared inset.
  */
 .header-status:hover .header-status__label,
 .header-status:focus-visible .header-status__label,
 .header-status--flash .header-status__label {
   max-inline-size: 16rem;
-  margin-inline: 0.45rem 0.3rem;
+  margin-inline: var(--header-pill-gap)
+    max(0px, calc(var(--header-pill-end-inset) - var(--header-status-padding)));
   opacity: 1;
 }
 
@@ -2301,7 +2315,7 @@ input[type='number']::-webkit-inner-spin-button {
   border: 1px solid var(--border-subtle);
   background: var(--surface-raised);
   border-radius: 999px;
-  padding-inline: 0.5rem 0.625rem;
+  padding-inline: 0.5rem var(--header-pill-end-inset);
   overflow: hidden;
   cursor: default;
   font-variant-numeric: tabular-nums;
@@ -2335,7 +2349,7 @@ input[type='number']::-webkit-inner-spin-button {
 /* Reserves three digits so a reading crossing 99° does not shove its neighbours. */
 .header-heater__reading {
   min-inline-size: 4ch;
-  margin-inline-start: 0.35rem;
+  margin-inline-start: var(--header-pill-gap);
   text-align: end;
 }
 
@@ -2400,7 +2414,7 @@ input[type='number']::-webkit-inner-spin-button {
  * folded, by the same arithmetic as `.header-status`.
  */
 .header-timelapse {
-  padding-inline: calc(0.375rem - 1px);
+  --header-status-padding: calc(0.375rem - 1px);
   transition:
     opacity var(--motion-duration-standard) var(--motion-ease-standard),
     filter var(--motion-duration-standard) var(--motion-ease-standard);
