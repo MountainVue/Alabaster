@@ -15,6 +15,11 @@ resizing works with a keyboard and on a touchscreen:
 | Hide                   | Takes it off this layout. It keeps its configuration.       |
 | Collapse               | Keeps it in place, showing only its header and one reading. |
 
+Give a wide monitor four or five columns, or a tablet three. The column
+dropdown sets how many columns the profile has, from one to five. Columns are
+added and removed on the right, and the cards in a removed column move to the
+bottom of the last one that remains.
+
 **Column widths** sets each column separately. Pick a column on the numbered
 ruler, then choose XS, S, M, L, or XL. XS-XL-XS and L-S-S are both valid
 combinations, and the ruler shows the shape you are making.
@@ -29,9 +34,9 @@ Hidden cards are listed under **Available modules**, ready to add back.
 
 The **Layout profile** switch has three options: Desktop, Tablet, and Mobile.
 
-Card order, column, width, visibility, and collapsed state are **stored per
-profile**. Desktop uses three columns, tablet uses two, and phone uses one,
-each with its own arrangement.
+Card order, column, width, visibility, collapsed state, and the number of
+columns are **stored per profile**. Desktop starts with three columns, tablet
+with two, and phone with one, each with its own arrangement.
 
 A card's **configuration is shared** across all three profiles. Set your
 temperature presets on the desktop, and they appear on your phone too. Choose
@@ -43,8 +48,8 @@ does not change the size of the window. Set up each profile on the device you
 use it on, or switch profiles to edit any of them from any device.
 :::
 
-**Reset this layout** restores the current profile's arrangement. It does not
-change the other two profiles.
+**Reset this layout** restores the current profile's arrangement and its
+starting number of columns. It does not change the other two profiles.
 
 ## Presets
 

@@ -18,9 +18,9 @@ import { useActionGuard } from '@/composables/useActionGuard'
 import { useDashboardCardDrag } from '@/composables/useDashboardCardDrag'
 import { useDashboardViewport } from '@/composables/useDashboardViewport'
 import {
-  columnCountFor,
   columnWidthFractions,
   columnWidthUnits,
+  dashboardColumnCounts,
   dashboardColumnWidthNames,
   movePlacement,
   visibleIndexOf,
@@ -119,25 +119,27 @@ watch(activeViewport, (viewport) => {
 const displayedViewport = computed(() =>
   editing.value ? selectedViewport.value : activeViewport.value,
 )
-const columnCount = computed(() => columnCountFor(displayedViewport.value))
+const columnCount = computed(() => layout.columnCountFor(displayedViewport.value))
 const columnWidths = computed(() => layout.columnWidthsFor(selectedViewport.value))
 /** Which column the width picker is currently pointed at. */
 const selectedColumn = ref(0)
 watch([selectedViewport, editing], () => {
   selectedColumn.value = 0
 })
+watch(
+  () => columnWidths.value.length,
+  (count) => {
+    selectedColumn.value = Math.min(selectedColumn.value, count - 1)
+  },
+)
 
 /** The smallest the width picker lets one of its segments get. */
 const rulerSegmentMinimum = '1.75rem'
 
-function trackTemplate(widths: DashboardColumnWidth[], viewport: DashboardViewport): string {
-  return columnWidthFractions(widths, viewport)
-    .map((fraction) => `${fraction}fr`)
-    .join(' ')
-}
-
 const columnTemplate = computed(() =>
-  trackTemplate(layout.columnWidthsFor(displayedViewport.value), displayedViewport.value),
+  columnWidthFractions(layout.columnWidthsFor(displayedViewport.value))
+    .map((fraction) => `${fraction}fr`)
+    .join(' '),
 )
 /*
  * The cap, in normal-column widths. The grid multiplies it by
@@ -147,7 +149,7 @@ const columnTemplate = computed(() =>
  * a column that is merely narrower than its neighbor.
  */
 const columnUnits = computed(() =>
-  columnWidthUnits(layout.columnWidthsFor(displayedViewport.value), displayedViewport.value),
+  columnWidthUnits(layout.columnWidthsFor(displayedViewport.value)),
 )
 /**
  * The picker's own track, mirroring the real grid so it reads as a scale model.
@@ -159,7 +161,7 @@ const columnUnits = computed(() =>
  * showing the true geometry either way.
  */
 const rulerTemplate = computed(() =>
-  columnWidthFractions(columnWidths.value, selectedViewport.value)
+  columnWidthFractions(columnWidths.value)
     .map((fraction) => `minmax(${rulerSegmentMinimum}, ${fraction}fr)`)
     .join(' '),
 )
@@ -199,7 +201,7 @@ const previewPlacements = computed(() => {
   const dragged = drag.instanceId.value
   const slot = drag.target.value
   if (!dragged || !slot) return committed
-  return movePlacement(committed, displayedViewport.value, dragged, slot)
+  return movePlacement(committed, columnCount.value, dragged, slot)
 })
 
 const renderedModules = computed<RenderedDashboardModule[]>(() => {
@@ -610,6 +612,12 @@ function confirmDeleteSavedLayout(): void {
 function setColumnWidth(width: DashboardColumnWidth): void {
   layout.setColumnWidth(selectedViewport.value, selectedColumn.value, width)
 }
+
+function setColumnCount(event: Event): void {
+  const target = event.target
+  if (!(target instanceof HTMLSelectElement)) return
+  layout.setColumnCount(selectedViewport.value, Number(target.value))
+}
 </script>
 
 <template>
@@ -666,6 +674,19 @@ function setColumnWidth(width: DashboardColumnWidth): void {
             {{ t(`dashboard.layout.viewport.${candidate}`) }}
           </AppButton>
         </div>
+        <label class="sr-only" for="dashboard-column-count-select">
+          {{ t('dashboard.layout.columnCountLabel') }}
+        </label>
+        <select
+          id="dashboard-column-count-select"
+          class="field field--sm field--on-soft dashboard-banner-select"
+          :value="columnWidths.length"
+          @change="setColumnCount"
+        >
+          <option v-for="count in dashboardColumnCounts" :key="count" :value="count">
+            {{ t('dashboard.layout.columnCount', count) }}
+          </option>
+        </select>
         <!--
         Two controls rather than one per column: pick the column, then set its
         width. The ruler's own tracks are the layout's tracks, so it is a scale
@@ -675,7 +696,7 @@ function setColumnWidth(width: DashboardColumnWidth): void {
         shrinking to fit the word "Narrow".
       -->
         <div
-          v-if="columnCountFor(selectedViewport) > 1"
+          v-if="columnWidths.length > 1"
           class="dashboard-column-width-picker"
           role="group"
           :aria-label="t('dashboard.layout.columnWidthLabel')"
@@ -685,7 +706,7 @@ function setColumnWidth(width: DashboardColumnWidth): void {
             :style="{ '--dashboard-ruler-template': rulerTemplate }"
           >
             <AppButton
-              v-for="column in columnCountFor(selectedViewport)"
+              v-for="column in columnWidths.length"
               :key="column"
               size="sm"
               :label="column"
@@ -716,7 +737,7 @@ function setColumnWidth(width: DashboardColumnWidth): void {
         </label>
         <select
           id="dashboard-preset-select"
-          class="field field--sm field--on-soft dashboard-preset-select"
+          class="field field--sm field--on-soft dashboard-banner-select"
           value=""
           @change="applyPreset"
         >
@@ -798,11 +819,11 @@ function setColumnWidth(width: DashboardColumnWidth): void {
 
       <div
         class="dashboard-columns"
-        :data-layout-viewport="displayedViewport"
         :data-dragging="drag.instanceId.value ? true : undefined"
         :style="{
           '--dashboard-column-template': columnTemplate,
           '--dashboard-column-units': columnUnits,
+          '--dashboard-column-count': columnCount,
         }"
       >
         <!--

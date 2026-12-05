@@ -31,17 +31,17 @@ describe('movePlacement', () => {
   it('lands a card at the requested slot among its column siblings', () => {
     const list = placements('a:v0 b:v0 c:v0')
 
-    expect(visible(movePlacement(list, 'desktop', 'c', { column: 0, index: 0 }), 0)).toEqual([
+    expect(visible(movePlacement(list, 3, 'c', { column: 0, index: 0 }), 0)).toEqual([
       'c',
       'a',
       'b',
     ])
-    expect(visible(movePlacement(list, 'desktop', 'a', { column: 0, index: 1 }), 0)).toEqual([
+    expect(visible(movePlacement(list, 3, 'a', { column: 0, index: 1 }), 0)).toEqual([
       'b',
       'a',
       'c',
     ])
-    expect(visible(movePlacement(list, 'desktop', 'a', { column: 0, index: 2 }), 0)).toEqual([
+    expect(visible(movePlacement(list, 3, 'a', { column: 0, index: 2 }), 0)).toEqual([
       'b',
       'c',
       'a',
@@ -50,7 +50,7 @@ describe('movePlacement', () => {
 
   it('carries the card into the column it was dropped on', () => {
     const list = placements('a:v0 b:v1 c:v1')
-    const moved = movePlacement(list, 'desktop', 'a', { column: 1, index: 1 })
+    const moved = movePlacement(list, 3, 'a', { column: 1, index: 1 })
 
     expect(visible(moved, 0)).toEqual([])
     expect(visible(moved, 1)).toEqual(['b', 'a', 'c'])
@@ -65,14 +65,14 @@ describe('movePlacement', () => {
    */
   it('counts the drop index in visible cards, not list entries', () => {
     const list = placements('a:v0 hidden:h0 b:v0 c:v0')
-    const moved = movePlacement(list, 'desktop', 'c', { column: 0, index: 1 })
+    const moved = movePlacement(list, 3, 'c', { column: 0, index: 1 })
 
     expect(visible(moved, 0)).toEqual(['a', 'c', 'b'])
   })
 
   it('keeps a hidden card beside the neighbor it was stored next to', () => {
     const list = placements('a:v0 hidden:h0 b:v0')
-    const moved = movePlacement(list, 'desktop', 'b', { column: 0, index: 0 })
+    const moved = movePlacement(list, 3, 'b', { column: 0, index: 0 })
 
     // b moves ahead of a; hidden still follows a rather than being dragged
     // along or stranded at the end of the list.
@@ -81,14 +81,14 @@ describe('movePlacement', () => {
 
   it('drops past the last visible card without jumping the hidden ones after it', () => {
     const list = placements('a:v0 b:v0 trailing:h0')
-    const moved = movePlacement(list, 'desktop', 'a', { column: 0, index: 2 })
+    const moved = movePlacement(list, 3, 'a', { column: 0, index: 2 })
 
     expect(ids(moved)).toEqual(['b', 'a', 'trailing'])
   })
 
   it('joins a column whose only cards are hidden without leaving the list', () => {
     const list = placements('a:v0 tucked:h1')
-    const moved = movePlacement(list, 'desktop', 'a', { column: 1, index: 0 })
+    const moved = movePlacement(list, 3, 'a', { column: 1, index: 0 })
 
     expect(ids(moved)).toEqual(['tucked', 'a'])
     expect(visible(moved, 1)).toEqual(['a'])
@@ -96,7 +96,7 @@ describe('movePlacement', () => {
 
   it('accepts an empty column as a destination', () => {
     const list = placements('a:v0 b:v0')
-    const moved = movePlacement(list, 'desktop', 'b', { column: 2, index: 0 })
+    const moved = movePlacement(list, 3, 'b', { column: 2, index: 0 })
 
     expect(visible(moved, 2)).toEqual(['b'])
     expect(visible(moved, 0)).toEqual(['a'])
@@ -105,21 +105,21 @@ describe('movePlacement', () => {
   it('clamps an index past the end and a negative one', () => {
     const list = placements('a:v0 b:v0 c:v0')
 
-    expect(visible(movePlacement(list, 'desktop', 'a', { column: 0, index: 99 }), 0)).toEqual([
+    expect(visible(movePlacement(list, 3, 'a', { column: 0, index: 99 }), 0)).toEqual([
       'b',
       'c',
       'a',
     ])
-    expect(visible(movePlacement(list, 'desktop', 'c', { column: 0, index: -4 }), 0)).toEqual([
+    expect(visible(movePlacement(list, 3, 'c', { column: 0, index: -4 }), 0)).toEqual([
       'c',
       'a',
       'b',
     ])
   })
 
-  it('clamps the column to the viewport, so a desktop slot survives on mobile', () => {
+  it('clamps the column to the count, so a three-column slot survives in one column', () => {
     const list = placements('a:v0 b:v0')
-    const moved = movePlacement(list, 'mobile', 'a', { column: 2, index: 0 })
+    const moved = movePlacement(list, 1, 'a', { column: 2, index: 0 })
 
     expect(moved.find((placement) => placement.instanceId === 'a')?.column).toBe(0)
   })
@@ -127,25 +127,18 @@ describe('movePlacement', () => {
   it('leaves the list alone when the card is not in it', () => {
     const list = placements('a:v0 b:v0')
 
-    expect(ids(movePlacement(list, 'desktop', 'missing', { column: 1, index: 0 }))).toEqual([
-      'a',
-      'b',
-    ])
+    expect(ids(movePlacement(list, 3, 'missing', { column: 1, index: 0 }))).toEqual(['a', 'b'])
   })
 
   it('is a no-op when a card is dropped back on the slot it already holds', () => {
     const list = placements('a:v0 b:v0 c:v0')
 
-    expect(ids(movePlacement(list, 'desktop', 'b', { column: 0, index: 1 }))).toEqual([
-      'a',
-      'b',
-      'c',
-    ])
+    expect(ids(movePlacement(list, 3, 'b', { column: 0, index: 1 }))).toEqual(['a', 'b', 'c'])
   })
 
   it('does not mutate the list it was given', () => {
     const list = placements('a:v0 b:v0')
-    movePlacement(list, 'desktop', 'a', { column: 0, index: 1 })
+    movePlacement(list, 3, 'a', { column: 0, index: 1 })
 
     expect(ids(list)).toEqual(['a', 'b'])
   })

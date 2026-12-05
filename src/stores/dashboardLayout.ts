@@ -3,13 +3,15 @@ import { computed, ref, watch } from 'vue'
 
 import {
   clampColumn,
-  columnCountFor,
+  clampColumnCount,
   dashboardModuleIds,
+  defaultColumnCountFor,
   dashboardViewports,
   defaultColumnForIndex,
   defaultColumnWidths,
   isDashboardColumnWidth,
   isDashboardModuleId,
+  maxDashboardColumns,
   moduleIdOfInstance,
   movePlacement,
   nextInstanceId,
@@ -107,7 +109,7 @@ function normalizeInstances(value: unknown): DashboardModuleInstance[] {
  */
 function normalizePlacements(
   value: unknown,
-  viewport: DashboardViewport,
+  columnCount: number,
   instances: readonly DashboardModuleInstance[],
 ): DashboardPlacement[] {
   const instancesById = new Map(instances.map((instance) => [instance.instanceId, instance]))
@@ -127,8 +129,8 @@ function normalizePlacements(
     placements.push({
       instanceId,
       column:
-        clampColumn(candidate.column, viewport) ??
-        defaultColumnForIndex(placements.length, viewport),
+        clampColumn(candidate.column, columnCount) ??
+        defaultColumnForIndex(placements.length, columnCount),
       visible: typeof candidate.visible === 'boolean' ? candidate.visible : true,
       collapsed: candidate.collapsed === true,
     })
@@ -138,7 +140,7 @@ function normalizePlacements(
     if (placed.has(instance.instanceId)) continue
     placements.push({
       instanceId: instance.instanceId,
-      column: defaultColumnForIndex(placements.length, viewport),
+      column: defaultColumnForIndex(placements.length, columnCount),
       visible: defaultVisibility(instance.moduleId),
       collapsed: false,
     })
@@ -157,12 +159,14 @@ function normalizePlacements(
  * on desktop is exactly `['normal', 'wide', 'normal']`, and a dashboard someone
  * arranged before this change looks identical after it. That is the whole reason
  * the ratios in `columnWidthRatios` were kept at their old values.
+ *
+ * The array's length is the profile's column count, so it is kept rather than
+ * forced to a fixed number per viewport. An empty one is no count at all and
+ * falls back to the viewport's default.
  */
 function normalizeColumnWidths(value: unknown, viewport: DashboardViewport): DashboardColumnWidths {
-  const count = columnCountFor(viewport)
-
-  if (Array.isArray(value)) {
-    return Array.from({ length: count }, (_, index) => {
+  if (Array.isArray(value) && value.length > 0) {
+    return Array.from({ length: Math.min(maxDashboardColumns, value.length) }, (_, index) => {
       const stored = renameStoredColumnWidth(value[index])
       return isDashboardColumnWidth(stored) ? stored : 'normal'
     })
@@ -170,10 +174,7 @@ function normalizeColumnWidths(value: unknown, viewport: DashboardViewport): Das
 
   if (isRecord(value) && (value.shape === 'wide' || value.shape === 'narrow')) {
     const widths = defaultColumnWidths(viewport)
-    const target =
-      typeof value.target === 'number' && Number.isFinite(value.target)
-        ? Math.min(count - 1, Math.max(0, Math.round(value.target)))
-        : 0
+    const target = clampColumn(value.target, widths.length) ?? 0
     const width = renameStoredColumnWidth(value.shape)
     if (isDashboardColumnWidth(width)) widths[target] = width
     return widths
@@ -184,14 +185,6 @@ function normalizeColumnWidths(value: unknown, viewport: DashboardViewport): Das
 
 function normalizeArrangement(value: Record<string, unknown>): DashboardArrangement {
   const instances = normalizeInstances(value.instances)
-  const storedPlacements = isRecord(value.placements) ? value.placements : {}
-  const placements = Object.fromEntries(
-    dashboardViewports.map((viewport) => [
-      viewport,
-      normalizePlacements(storedPlacements[viewport], viewport, instances),
-    ]),
-  ) as DashboardPlacements
-
   const storedColumnWidths = isRecord(value.columnWidths) ? value.columnWidths : {}
   const columnWidths = Object.fromEntries(
     dashboardViewports.map((viewport) => [
@@ -199,6 +192,14 @@ function normalizeArrangement(value: Record<string, unknown>): DashboardArrangem
       normalizeColumnWidths(storedColumnWidths[viewport], viewport),
     ]),
   ) as DashboardColumnWidthsByViewport
+
+  const storedPlacements = isRecord(value.placements) ? value.placements : {}
+  const placements = Object.fromEntries(
+    dashboardViewports.map((viewport) => [
+      viewport,
+      normalizePlacements(storedPlacements[viewport], columnWidths[viewport].length, instances),
+    ]),
+  ) as DashboardPlacements
 
   return { instances, placements, columnWidths }
 }
@@ -281,7 +282,7 @@ export function migrateLegacyProfile(value: unknown): DashboardProfile | null {
         placed.add(id)
         migrated.push({
           instanceId: id,
-          column: defaultColumnForIndex(migrated.length, viewport),
+          column: defaultColumnForIndex(migrated.length, defaultColumnCountFor(viewport)),
           visible: typeof candidate.visible === 'boolean' ? candidate.visible : true,
           collapsed: false,
         })
@@ -291,7 +292,7 @@ export function migrateLegacyProfile(value: unknown): DashboardProfile | null {
         if (placed.has(instance.instanceId)) continue
         migrated.push({
           instanceId: instance.instanceId,
-          column: defaultColumnForIndex(migrated.length, viewport),
+          column: defaultColumnForIndex(migrated.length, defaultColumnCountFor(viewport)),
           visible: defaultVisibility(instance.moduleId),
           collapsed: false,
         })
@@ -472,6 +473,10 @@ export const useDashboardLayoutStore = defineStore('dashboardLayout', () => {
     return profile.value.columnWidths[viewport]
   }
 
+  function columnCountFor(viewport: DashboardViewport): number {
+    return profile.value.columnWidths[viewport].length
+  }
+
   function instanceCountFor(moduleId: DashboardModuleId): number {
     return profile.value.instances.filter((instance) => instance.moduleId === moduleId).length
   }
@@ -527,7 +532,7 @@ export const useDashboardLayoutStore = defineStore('dashboardLayout', () => {
     column: number,
     width: DashboardColumnWidth,
   ): void {
-    const index = clampColumn(column, viewport)
+    const index = clampColumn(column, columnCountFor(viewport))
     if (index === null || !isDashboardColumnWidth(width)) return
 
     const widths = [...profile.value.columnWidths[viewport]]
@@ -537,6 +542,41 @@ export const useDashboardLayoutStore = defineStore('dashboardLayout', () => {
       columnWidths: {
         ...profile.value.columnWidths,
         [viewport]: normalizeColumnWidths(widths, viewport),
+      },
+    }
+    persist()
+  }
+
+  /**
+   * Adds columns on the right, or removes them from the right. The columns that
+   * stay keep their widths and their cards exactly as they were, so trying four
+   * columns and going back to three costs nothing.
+   *
+   * Cards in a removed column go to the bottom of the last one that remains,
+   * in the order they stood: clamping their column in place instead would deal
+   * them in between that column's own cards by their position in the flat list,
+   * which is an order nobody arranged.
+   */
+  function setColumnCount(viewport: DashboardViewport, count: number): void {
+    const next = clampColumnCount(count)
+    const widths = profile.value.columnWidths[viewport]
+    if (next === null || next === widths.length) return
+
+    const placements = profile.value.placements[viewport]
+    const displaced = placements
+      .filter((placement) => placement.column >= next)
+      .sort((a, b) => a.column - b.column)
+      .map((placement) => ({ ...placement, column: next - 1 }))
+
+    profile.value = {
+      ...profile.value,
+      placements: {
+        ...profile.value.placements,
+        [viewport]: [...placements.filter((placement) => placement.column < next), ...displaced],
+      },
+      columnWidths: {
+        ...profile.value.columnWidths,
+        [viewport]: Array.from({ length: next }, (_, index) => widths[index] ?? 'normal'),
       },
     }
     persist()
@@ -554,7 +594,7 @@ export const useDashboardLayoutStore = defineStore('dashboardLayout', () => {
     target: DashboardDropTarget,
   ): void {
     updatePlacements(viewport, (placements) =>
-      movePlacement(placements, viewport, instanceId, target),
+      movePlacement(placements, columnCountFor(viewport), instanceId, target),
     )
   }
 
@@ -616,7 +656,8 @@ export const useDashboardLayoutStore = defineStore('dashboardLayout', () => {
     const placements = profile.value.placements[viewport]
     const current = placements.find((placement) => placement.instanceId === instanceId)
     if (!current) return
-    const column = clampColumn(current.column + direction, viewport) ?? current.column
+    const column =
+      clampColumn(current.column + direction, columnCountFor(viewport)) ?? current.column
     if (column === current.column) return
     moveTo(viewport, instanceId, { column, index: visibleIndexOf(placements, instanceId) })
   }
@@ -682,7 +723,9 @@ export const useDashboardLayoutStore = defineStore('dashboardLayout', () => {
         const sourcePlacement = current[sourceIndex]
         const placement: DashboardPlacement = {
           instanceId: duplicateId,
-          column: sourcePlacement?.column ?? defaultColumnForIndex(current.length, candidate),
+          column:
+            sourcePlacement?.column ??
+            defaultColumnForIndex(current.length, columnCountFor(candidate)),
           visible: candidate === viewport ? true : (sourcePlacement?.visible ?? false),
           collapsed: false,
         }
@@ -724,13 +767,14 @@ export const useDashboardLayoutStore = defineStore('dashboardLayout', () => {
   }
 
   function applyPreset(preset: DashboardPresetId): void {
-    const presetProfile = dashboardProfileForPreset(preset)
+    const presetProfile = dashboardProfileForPreset(preset, profile.value.columnWidths)
     const configuredInstances = new Map(
       profile.value.instances.map((instance) => [instance.instanceId, instance]),
     )
 
     // Presets change placement, not the work a module instance is configured
-    // for, and not the column-width shape the user already picked.
+    // for, and not the columns the user already picked — their number or their
+    // widths — so the preset deals its cards across the columns that are there.
     profile.value = {
       instances: presetProfile.instances.map(
         (instance) => configuredInstances.get(instance.instanceId) ?? instance,
@@ -796,7 +840,7 @@ export const useDashboardLayoutStore = defineStore('dashboardLayout', () => {
         for (const instance of added) {
           current.push({
             instanceId: instance.instanceId,
-            column: defaultColumnForIndex(current.length, viewport),
+            column: defaultColumnForIndex(current.length, saved.columnWidths[viewport].length),
             visible: false,
             collapsed: false,
           })
@@ -845,7 +889,7 @@ export const useDashboardLayoutStore = defineStore('dashboardLayout', () => {
     updatePlacements(viewport, () =>
       ordered.map((instance, index) => ({
         instanceId: instance.instanceId,
-        column: defaultColumnForIndex(index, viewport),
+        column: defaultColumnForIndex(index, defaultColumnCountFor(viewport)),
         visible: defaultVisibility(instance.moduleId),
         collapsed: false,
       })),
@@ -867,11 +911,13 @@ export const useDashboardLayoutStore = defineStore('dashboardLayout', () => {
     copyProfileFrom,
     itemsFor,
     columnWidthsFor,
+    columnCountFor,
     instanceCountFor,
     setVisible,
     setCollapsed,
     toggleCollapsed,
     setColumnWidth,
+    setColumnCount,
     moveTo,
     reorder,
     move,

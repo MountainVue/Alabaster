@@ -87,7 +87,18 @@ export interface DashboardProfile extends DashboardArrangement {
 
 export const dashboardViewports: readonly DashboardViewport[] = ['desktop', 'tablet', 'mobile']
 
-const columnCounts: Record<DashboardViewport, number> = {
+/**
+ * How many columns a profile may have. A profile's own count is the length of
+ * its `columnWidths` array rather than a field beside it: one entry per column
+ * is already what that array means, and a second record of the same number is
+ * a second thing a hand-edited or half-synced profile can get wrong.
+ */
+export const dashboardColumnCounts = [1, 2, 3, 4, 5] as const
+
+export const maxDashboardColumns = dashboardColumnCounts.length
+
+/** What a profile starts with, and what Reset returns it to. */
+const defaultColumnCounts: Record<DashboardViewport, number> = {
   desktop: 3,
   tablet: 2,
   mobile: 1,
@@ -128,20 +139,26 @@ export function renameStoredColumnWidth(value: unknown): unknown {
   return typeof value === 'string' ? (renamedColumnWidths[value] ?? value) : value
 }
 
-export function columnCountFor(viewport: DashboardViewport): number {
-  return columnCounts[viewport]
+export function defaultColumnCountFor(viewport: DashboardViewport): number {
+  return defaultColumnCounts[viewport]
+}
+
+/** A whole number of columns within the range a profile may have, or null. */
+export function clampColumnCount(value: unknown): number | null {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return null
+  return Math.min(maxDashboardColumns, Math.max(1, Math.round(value)))
 }
 
 /**
  * Modules keep the column order they were added in, spread evenly across the
- * viewport's columns, so a fresh profile never piles everything into column 0.
+ * profile's columns, so a fresh profile never piles everything into column 0.
  */
-export function defaultColumnForIndex(index: number, viewport: DashboardViewport): number {
-  return index % columnCountFor(viewport)
+export function defaultColumnForIndex(index: number, columnCount: number): number {
+  return index % Math.max(1, columnCount)
 }
 
 export function defaultColumnWidths(viewport: DashboardViewport): DashboardColumnWidths {
-  return Array<DashboardColumnWidth>(columnCountFor(viewport)).fill('normal')
+  return Array<DashboardColumnWidth>(defaultColumnCountFor(viewport)).fill('normal')
 }
 
 export function isDashboardColumnWidth(value: unknown): value is DashboardColumnWidth {
@@ -158,10 +175,9 @@ export function isDashboardViewport(value: unknown): value is DashboardViewport 
   return value === 'desktop' || value === 'tablet' || value === 'mobile'
 }
 
-export function clampColumn(value: unknown, viewport: DashboardViewport): number | null {
+export function clampColumn(value: unknown, columnCount: number): number | null {
   if (typeof value !== 'number' || !Number.isFinite(value)) return null
-  const count = columnCountFor(viewport)
-  return Math.min(count - 1, Math.max(0, Math.round(value)))
+  return Math.min(Math.max(1, columnCount) - 1, Math.max(0, Math.round(value)))
 }
 
 /**
@@ -169,15 +185,15 @@ export function clampColumn(value: unknown, viewport: DashboardViewport): number
  * absolute so the shape a profile chose survives every container width: at any
  * size below the cap the columns shrink together and a narrow column stays
  * narrower than the wide one beside it.
+ *
+ * A lone column is always a normal one. A width is a comparison with the
+ * columns beside it, and the picker that sets it is hidden below two columns —
+ * so a width left over from when the profile had more would cap the only
+ * column under the window's own width with no control on screen to undo it.
  */
-export function columnWidthFractions(
-  widths: DashboardColumnWidths,
-  viewport: DashboardViewport,
-): number[] {
-  return Array.from(
-    { length: columnCountFor(viewport) },
-    (_, index) => columnWidthRatios[widths[index] ?? 'normal'],
-  )
+export function columnWidthFractions(widths: DashboardColumnWidths): number[] {
+  if (widths.length <= 1) return [columnWidthRatios.normal]
+  return widths.map((width) => columnWidthRatios[width])
 }
 
 /**
@@ -191,11 +207,8 @@ export function columnWidthFractions(
  * keeps every track a pure `fr`, so the proportions hold at every width and the
  * leftover space goes to the margins once each column has reached its own limit.
  */
-export function columnWidthUnits(
-  widths: DashboardColumnWidths,
-  viewport: DashboardViewport,
-): number {
-  return columnWidthFractions(widths, viewport).reduce((total, ratio) => total + ratio, 0)
+export function columnWidthUnits(widths: DashboardColumnWidths): number {
+  return columnWidthFractions(widths).reduce((total, ratio) => total + ratio, 0)
 }
 
 /**
@@ -224,7 +237,7 @@ export interface DashboardDropTarget {
  */
 export function movePlacement(
   placements: readonly DashboardPlacement[],
-  viewport: DashboardViewport,
+  columnCount: number,
   instanceId: string,
   target: DashboardDropTarget,
 ): DashboardPlacement[] {
@@ -234,7 +247,7 @@ export function movePlacement(
   if (!source) return rest
   rest.splice(sourceIndex, 1)
 
-  const column = clampColumn(target.column, viewport) ?? source.column
+  const column = clampColumn(target.column, columnCount) ?? source.column
   // List indices, not visible indices: these are what we splice against.
   const siblings = rest.reduce<number[]>((found, placement, index) => {
     if (placement.column === column && placement.visible) found.push(index)

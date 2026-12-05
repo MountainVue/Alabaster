@@ -1496,6 +1496,8 @@
         "standard": "Standard",
         "tuning": "Tuning"
       },
+      "columnCountLabel": "Antall kolonner",
+      "columnCount": "{count} kolonne | {count} kolonner",
       "columnWidthLabel": "Kolonnebredder",
       "columnWidth": {
         "xs": "XS",

@@ -695,7 +695,7 @@ describe('interaction and iconography contract', () => {
       '.prompt-dialog__input',
       '.macro-search',
       '.console-browser__search',
-      '.dashboard-preset-select',
+      '.dashboard-banner-select',
     ]) {
       expect(styles, `${family} must not restate the shared field chrome`).not.toMatch(
         new RegExp(`\\${family}\\s*\\{[^}]*(?:border-radius|min-height|background):`),

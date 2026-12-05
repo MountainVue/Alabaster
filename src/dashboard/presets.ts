@@ -56,7 +56,12 @@ export function presetVisibleModules(preset: DashboardPresetId): readonly Dashbo
  * Every module keeps an instance so it can be restored from the module tray
  * without losing its configuration; the preset only decides visibility.
  */
-export function dashboardProfileForPreset(preset: DashboardPresetId): DashboardArrangement {
+export function dashboardProfileForPreset(
+  preset: DashboardPresetId,
+  columnWidths: DashboardColumnWidthsByViewport = Object.fromEntries(
+    dashboardViewports.map((viewport) => [viewport, defaultColumnWidths(viewport)]),
+  ) as DashboardColumnWidthsByViewport,
+): DashboardArrangement {
   const visibleModules = new Set(presetModules[preset])
   const orderedModules = [
     ...presetModules[preset],
@@ -68,16 +73,12 @@ export function dashboardProfileForPreset(preset: DashboardPresetId): DashboardA
       viewport,
       orderedModules.map((moduleId, index) => ({
         instanceId: moduleId,
-        column: defaultColumnForIndex(index, viewport),
+        column: defaultColumnForIndex(index, columnWidths[viewport].length),
         visible: visibleModules.has(moduleId),
         collapsed: false,
       })),
     ]),
   ) as DashboardPlacements
-
-  const columnWidths = Object.fromEntries(
-    dashboardViewports.map((viewport) => [viewport, defaultColumnWidths(viewport)]),
-  ) as DashboardColumnWidthsByViewport
 
   return {
     instances: orderedModules.map((moduleId) => ({

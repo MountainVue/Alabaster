@@ -3050,14 +3050,6 @@ input[type='number']::-webkit-inner-spin-button {
   margin-inline: auto;
 }
 
-.dashboard-columns[data-layout-viewport='tablet'] {
-  --dashboard-column-count: 2;
-}
-
-.dashboard-columns[data-layout-viewport='mobile'] {
-  --dashboard-column-count: 1;
-}
-
 .dashboard-column {
   display: flex;
   min-width: 0;
@@ -3303,7 +3295,7 @@ input[type='number']::-webkit-inner-spin-button {
   font-weight: var(--font-weight);
 }
 
-.dashboard-preset-select {
+.dashboard-banner-select {
   font-size: var(--text-field-label-size);
   font-weight: var(--font-weight);
 }

@@ -1496,6 +1496,8 @@
         "standard": "Standard",
         "tuning": "Tuning"
       },
+      "columnCountLabel": "Number of columns",
+      "columnCount": "{count} column | {count} columns",
       "columnWidthLabel": "Column widths",
       "columnWidth": {
         "xs": "XS",

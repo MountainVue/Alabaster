@@ -69,9 +69,34 @@ describe('dashboard profile normalization', () => {
       columnWidths: { desktop: ['xl', 'huge', 's', 'l'], tablet: 'xs' },
     })
 
-    expect(profile.columnWidths.desktop).toEqual(['xl', 'normal', 's'])
+    expect(profile.columnWidths.desktop).toEqual(['xl', 'normal', 's', 'l'])
     expect(profile.columnWidths.tablet).toEqual(['normal', 'normal'])
     expect(profile.columnWidths.mobile).toEqual(['normal'])
+  })
+
+  /*
+   * The stored array's length is the column count. Forcing it back to a fixed
+   * number per viewport on load is what would silently undo the count somebody
+   * picked, the first time the page was opened again.
+   */
+  it('keeps the stored number of columns, up to the most a profile may have', () => {
+    const profile = normalizeDashboardProfile({
+      columnWidths: {
+        desktop: ['s', 's', 's', 's', 's', 's', 's'],
+        tablet: ['l', 'l', 'l', 'l'],
+        mobile: [],
+      },
+      placements: {
+        desktop: [{ instanceId: 'print', column: 4, visible: true }],
+        tablet: [{ instanceId: 'print', column: 9, visible: true }],
+      },
+    })
+
+    expect(profile.columnWidths.desktop).toHaveLength(5)
+    expect(profile.columnWidths.tablet).toHaveLength(4)
+    expect(profile.columnWidths.mobile).toEqual(['normal'])
+    expect(profile.placements.desktop[0]?.column).toBe(4)
+    expect(profile.placements.tablet[0]?.column).toBe(3)
   })
 
   it('renames the width names that were called after their neighbors', () => {
@@ -335,6 +360,67 @@ describe('dashboard layout store', () => {
     expect(layout.columnWidthsFor('mobile')).toEqual(['s'])
   })
 
+  it('adds columns on the right without moving a card or changing a width', () => {
+    const layout = useDashboardLayoutStore()
+    layout.setColumnWidth('desktop', 0, 'xl')
+    const before = layout.profile.placements.desktop
+
+    layout.setColumnCount('desktop', 5)
+
+    expect(layout.columnCountFor('desktop')).toBe(5)
+    expect(layout.columnWidthsFor('desktop')).toEqual([
+      'xl',
+      'normal',
+      'normal',
+      'normal',
+      'normal',
+    ])
+    expect(layout.profile.placements.desktop).toEqual(before)
+
+    layout.moveColumn('desktop', 'print', 1)
+    layout.moveColumn('desktop', 'print', 1)
+    layout.moveColumn('desktop', 'print', 1)
+    layout.moveColumn('desktop', 'print', 1)
+    layout.moveColumn('desktop', 'print', 1)
+    expect(
+      layout.profile.placements.desktop.find((placement) => placement.instanceId === 'print')
+        ?.column,
+    ).toBe(4)
+  })
+
+  it('moves the cards of a removed column beneath the last one that remains', () => {
+    const layout = useDashboardLayoutStore()
+    // Standard preset, desktop: camera and controls are column 1's visible
+    // cards, temperatures and macros are column 2's.
+    expect(visibleColumn(layout, 1)).toEqual(['camera', 'controls', 'activity'])
+    const displaced = visibleColumn(layout, 2)
+    layout.setColumnWidth('desktop', 2, 'xs')
+
+    layout.setColumnCount('desktop', 2)
+
+    expect(layout.columnWidthsFor('desktop')).toEqual(['normal', 'normal'])
+    expect(visibleColumn(layout, 1)).toEqual(['camera', 'controls', 'activity', ...displaced])
+    expect(layout.profile.placements.desktop.every((placement) => placement.column < 2)).toBe(true)
+    expect(layout.profile.placements.desktop).toHaveLength(layout.profile.instances.length)
+  })
+
+  it('ignores a count outside the range and survives a reload', () => {
+    const layout = useDashboardLayoutStore()
+    layout.setColumnCount('desktop', 9)
+    expect(layout.columnCountFor('desktop')).toBe(5)
+    layout.setColumnCount('desktop', 0)
+    expect(layout.columnCountFor('desktop')).toBe(1)
+    layout.setColumnCount('desktop', Number.NaN)
+    expect(layout.columnCountFor('desktop')).toBe(1)
+    layout.setColumnCount('tablet', 4)
+
+    setActivePinia(createPinia())
+    const reloaded = useDashboardLayoutStore()
+    expect(reloaded.columnCountFor('desktop')).toBe(1)
+    expect(reloaded.columnCountFor('tablet')).toBe(4)
+    expect(reloaded.columnCountFor('mobile')).toBe(1)
+  })
+
   it('duplicates a module into every viewport and copies its configuration', () => {
     const layout = useDashboardLayoutStore()
     layout.updateConfig('macros', { macros: ['HOME'] })
@@ -403,12 +489,27 @@ describe('dashboard layout store', () => {
     expect(layout.columnWidthsFor('desktop')).toEqual(['normal', 'normal', 'l'])
   })
 
-  it('resets placement and column widths for one viewport', () => {
+  it('deals a preset across the columns the profile has, not the default three', () => {
+    const layout = useDashboardLayoutStore()
+    layout.setColumnCount('desktop', 2)
+    layout.applyPreset('standard')
+    expect(layout.columnCountFor('desktop')).toBe(2)
+    expect(layout.profile.placements.desktop.every((placement) => placement.column < 2)).toBe(true)
+
+    layout.setColumnCount('desktop', 4)
+    layout.applyPreset('standard')
+    expect(visibleColumn(layout, 3)).toEqual(['movement', 'activity'])
+  })
+
+  it('resets placement, column widths, and the column count for one viewport', () => {
     const layout = useDashboardLayoutStore()
     layout.moveColumn('desktop', 'print', 1)
     layout.setColumnWidth('desktop', 1, 'xs')
+    layout.setColumnCount('desktop', 5)
+    layout.setColumnCount('tablet', 4)
     layout.reset('desktop')
 
+    expect(layout.columnCountFor('tablet')).toBe(4)
     expect(
       layout.profile.placements.desktop.find((placement) => placement.instanceId === 'print')
         ?.column,
@@ -565,6 +666,7 @@ describe('saved layouts', () => {
     layout.setVisible('desktop', 'bedMesh', true)
     layout.moveColumn('desktop', 'print', 1)
     layout.setColumnWidth('desktop', 1, 'xl')
+    layout.setColumnCount('tablet', 4)
     layout.setVisible('mobile', 'camera', false)
     const id = layout.saveLayout('  Printing  ')
     expect(id).not.toBeNull()
@@ -572,6 +674,7 @@ describe('saved layouts', () => {
 
     layout.reset('desktop')
     layout.reset('mobile')
+    layout.setColumnCount('tablet', 2)
     expect(placementOf(layout, 'bedMesh')?.visible).toBe(false)
 
     setActivePinia(createPinia())
@@ -582,6 +685,7 @@ describe('saved layouts', () => {
     expect(placementOf(reloaded, 'bedMesh')?.visible).toBe(true)
     expect(placementOf(reloaded, 'print')?.column).toBe(1)
     expect(reloaded.columnWidthsFor('desktop')[1]).toBe('xl')
+    expect(reloaded.columnCountFor('tablet')).toBe(4)
     expect(
       reloaded.profile.placements.mobile.find((placement) => placement.instanceId === 'camera')
         ?.visible,

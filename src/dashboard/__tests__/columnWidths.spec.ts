@@ -24,24 +24,26 @@ describe('column width geometry', () => {
   })
 
   it('gives every column its own track, in column order', () => {
-    expect(columnWidthFractions(['xs', 'xl', 'xs'], 'desktop')).toEqual([
+    expect(columnWidthFractions(['xs', 'xl', 'xs'])).toEqual([
       columnWidthRatios.xs,
       columnWidthRatios.xl,
       columnWidthRatios.xs,
     ])
   })
 
-  it('fills a short or missing entry with a normal column', () => {
-    expect(columnWidthFractions(['xl'], 'desktop')).toEqual([
-      columnWidthRatios.xl,
-      columnWidthRatios.normal,
-      columnWidthRatios.normal,
-    ])
+  it('returns one track per stored width, which is the column count', () => {
+    expect(columnWidthFractions(['xl', 'xl'])).toHaveLength(2)
+    expect(columnWidthFractions(['s', 's', 's', 's', 's'])).toHaveLength(5)
   })
 
-  it('never returns more tracks than the viewport has columns', () => {
-    expect(columnWidthFractions(['xl', 'xl', 'xl'], 'mobile')).toHaveLength(1)
-    expect(columnWidthFractions(['xl', 'xl', 'xl'], 'tablet')).toHaveLength(2)
+  /*
+   * The width picker is hidden below two columns, so a width a profile kept
+   * from when it had more would cap its only column short of the window with
+   * nothing on screen to change it back.
+   */
+  it('renders a lone column as a normal one, whatever width it stored', () => {
+    expect(columnWidthFractions(['xs'])).toEqual([columnWidthRatios.normal])
+    expect(columnWidthUnits(['xl'])).toBe(1)
   })
 
   /*
@@ -51,9 +53,9 @@ describe('column width geometry', () => {
    * like three normal ones would.
    */
   it('caps a narrow row well short of a normal row, and a wide row past it', () => {
-    const narrow = columnWidthUnits(['xs', 'xs', 'xs'], 'desktop')
-    const normal = columnWidthUnits(defaultColumnWidths('desktop'), 'desktop')
-    const wide = columnWidthUnits(['xl', 'xl', 'xl'], 'desktop')
+    const narrow = columnWidthUnits(['xs', 'xs', 'xs'])
+    const normal = columnWidthUnits(defaultColumnWidths('desktop'))
+    const wide = columnWidthUnits(['xl', 'xl', 'xl'])
 
     expect(narrow).toBeLessThan(normal)
     expect(normal).toBeLessThan(wide)
@@ -61,7 +63,7 @@ describe('column width geometry', () => {
   })
 
   it('counts a mixed row as the sum of its own columns', () => {
-    expect(columnWidthUnits(['xs', 'xl', 'xs'], 'desktop')).toBeCloseTo(
+    expect(columnWidthUnits(['xs', 'xl', 'xs'])).toBeCloseTo(
       columnWidthRatios.xs * 2 + columnWidthRatios.xl,
     )
   })
