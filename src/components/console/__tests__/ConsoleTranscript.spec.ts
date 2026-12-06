@@ -138,6 +138,44 @@ describe('ConsoleTranscript', () => {
     expect(element.scrollTop).toBe(900)
   })
 
+  it('keeps following once the store is full and a new line replaces the oldest', async () => {
+    const wrapper = mountTranscript()
+    const element = wrapper.get('ol').element
+    await wrapper.vm.$nextTick()
+    await wrapper.vm.$nextTick()
+    Object.defineProperty(element, 'scrollHeight', { value: 1_200, configurable: true })
+    Object.defineProperty(element, 'clientHeight', { value: 200, configurable: true })
+    element.scrollTop = 1_000
+    const arrived: ConsoleEntry = { ...entries[1]!, id: 5, at: 1_700_000_004_000 }
+    await wrapper.setProps({ entries: [...entries.slice(1), arrived] })
+    await wrapper.vm.$nextTick()
+    expect(element.scrollTop).toBe(1_200)
+  })
+
+  it('resumes following a scrolled-back reader when the prompt sends a command', async () => {
+    const wrapper = mountTranscript()
+    const element = wrapper.get('ol').element
+    await wrapper.vm.$nextTick()
+    await wrapper.vm.$nextTick()
+    Object.defineProperty(element, 'scrollHeight', { value: 1_200, configurable: true })
+    Object.defineProperty(element, 'clientHeight', { value: 200, configurable: true })
+    element.scrollTop = 100
+    await wrapper.trigger('wheel', { deltaY: -100 })
+    await wrapper.trigger('scroll')
+
+    const arrived: ConsoleEntry = { ...entries[0]!, id: 5, at: 1_700_000_004_000 }
+    await wrapper.setProps({ entries: [...entries, arrived] })
+    await wrapper.vm.$nextTick()
+    expect(element.scrollTop).toBe(100)
+
+    ;(wrapper.vm as unknown as { resumeFollowing: () => void }).resumeFollowing()
+    expect(element.scrollTop).toBe(1_200)
+    element.scrollTop = 1_000
+    await wrapper.setProps({ entries: [...entries, arrived, { ...arrived, id: 6 }] })
+    await wrapper.vm.$nextTick()
+    expect(element.scrollTop).toBe(1_200)
+  })
+
   it('follows the top edge instead when the newest line is there', async () => {
     const wrapper = mountTranscript({ newestFirst: true })
     const element = wrapper.get('ol').element

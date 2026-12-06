@@ -35,6 +35,12 @@ const printerConfig = usePrinterConfigStore()
 const confirmations = useConfirmationsStore()
 const { config, isSettingsOpen } = useDashboardModule('console')
 const prompt = ref<InstanceType<typeof ConsoleCommandInput> | null>(null)
+const transcript = ref<InstanceType<typeof ConsoleTranscript> | null>(null)
+
+function send(command: string): void {
+  transcript.value?.resumeFollowing()
+  void gcodeConsole.sendConsoleCommand(command)
+}
 const clearing = ref(false)
 
 /**
@@ -136,6 +142,7 @@ useDashboardModuleHeaderAction(
     -->
     <div class="console-module__body" :class="{ 'console-module__body--input-top': inputOnTop }">
       <ConsoleTranscript
+        ref="transcript"
         :entries="entries"
         :lines="visibleLines"
         :show-timestamps="showTimestamps"
@@ -153,7 +160,7 @@ useDashboardModuleHeaderAction(
           :commands="commands"
           :get-command-params="getCommandParams"
           :pending="printer.lockedCommands.console"
-          @send="gcodeConsole.sendConsoleCommand($event)"
+          @send="send"
         />
       </div>
     </div>

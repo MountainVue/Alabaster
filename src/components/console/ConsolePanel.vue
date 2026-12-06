@@ -82,6 +82,12 @@ const clearHistoryGuard = useActionGuard({
 const klipper = useAvailability('klipper')
 const { settings, update } = useConsoleSettings()
 const prompt = ref<InstanceType<typeof ConsoleCommandInput> | null>(null)
+const transcript = ref<InstanceType<typeof ConsoleTranscript> | null>(null)
+
+function send(command: string): void {
+  transcript.value?.resumeFollowing()
+  void gcodeConsole.sendConsoleCommand(command)
+}
 
 /** Which aside is showing. One region rather than three, so narrow widths have
  * one thing to linearize and the toolbar has no state that survives out of
@@ -215,6 +221,7 @@ function requestClearHistory(): void {
       </header>
 
       <ConsoleTranscript
+        ref="transcript"
         :entries="entries"
         :lines="transcriptLines"
         :show-timestamps="settings.showTimestamps"
@@ -234,7 +241,7 @@ function requestClearHistory(): void {
           :get-command-params="getCommandParams"
           :disabled="!klipper.isAvailable.value"
           :pending="printer.lockedCommands.console"
-          @send="gcodeConsole.sendConsoleCommand($event)"
+          @send="send"
         />
       </div>
     </section>

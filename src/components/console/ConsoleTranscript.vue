@@ -271,9 +271,13 @@ function reanchor(): void {
  * edge; scrolling back to read an earlier failure must not be undone by the next
  * line of print chatter. The jump is instant rather than smooth, so it needs no
  * reduced-motion fallback and cannot lag behind a fast printer.
+ *
+ * Keyed on the newest entry rather than the count: the store keeps a bounded
+ * transcript, so once it is full every arriving line drops the oldest one and
+ * the length stops changing.
  */
 watch(
-  () => props.entries.length,
+  () => props.entries.at(-1)?.id,
   async () => {
     await nextTick()
     reanchor()
@@ -323,7 +327,19 @@ onBeforeUnmount(() => {
   followObserver = null
 })
 
-defineExpose({ scrollToNewest })
+/**
+ * Sending a command from the prompt says the reader wants its answer, so it
+ * ends a scroll-back the same way scrolling to the newest edge would. Only the
+ * prompt calls this: G-code sent by a button elsewhere also lands in the
+ * transcript, and must not yank someone reading an earlier line.
+ */
+function resumeFollowing(): void {
+  if (!props.follow) return
+  isAtFollowEdge.value = true
+  scrollToNewest()
+}
+
+defineExpose({ scrollToNewest, resumeFollowing })
 </script>
 
 <template>
