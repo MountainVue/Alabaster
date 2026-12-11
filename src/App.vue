@@ -877,7 +877,8 @@ async function discardPendingConfig(): Promise<void> {
             @click="requestAction('emergencyStop')"
           >
             <AppIcon :name="estopIconName" class="size-6" aria-hidden="true" />
-            {{ t('dashboard.emergencyStop') }}
+            <span class="header-estop__label">{{ t('dashboard.emergencyStop') }}</span>
+            <span class="header-estop__short">{{ t('dashboard.emergencyStopShort') }}</span>
           </button>
 
           <HeaderCommandQueue />

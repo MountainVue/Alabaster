@@ -54,7 +54,8 @@ Fixing the underlying config still requires a Moonraker restart either way.
 On desktop, navigation is a sidebar that collapses to icons. On a phone, it
 is a bottom bar with four destinations: Overview, Console, Print files, and
 History. Everything else, including Configuration and Machine, sits behind
-an overflow menu.
+an overflow menu. Turn the phone sideways and the bar moves to the left edge
+and the header shrinks to one row, leaving the height to the page.
 
 Held upright, a phone gives a scrolling page the whole screen. The header
 scrolls away with the page and returns at the top, emergency stop included.

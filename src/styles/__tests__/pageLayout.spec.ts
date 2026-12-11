@@ -191,6 +191,19 @@ describe('page layout contract', () => {
     expect(styles).not.toContain('.print-files-detail')
   })
 
+  it('moves the navigation to a rail and returns the floating bar clearance on a landscape phone', () => {
+    const block = styles.match(
+      /@media \(max-width: 63\.999rem\) and \(max-height: 31\.25rem\) and \(orientation: landscape\) \{[\s\S]*?\n\}\r?\n/,
+    )?.[0]
+    expect(block).toBeDefined()
+    expect(block).toMatch(/\.mobile-navigation\s*\{[^}]*position:\s*relative[^}]*grid-area:\s*nav/)
+    expect(block).toMatch(/\.app-header > \.header-actions\s*\{[^}]*flex:\s*0 0 auto/)
+    expect(block).toMatch(
+      /\.standard-page,\s*\.workspace-page\s*\{[^}]*padding-block-end:\s*var\(--page-shell-pad-top-base\)/,
+    )
+    expect(block).toMatch(/\.page-heading-fab\s*\{[^}]*inset-block-end:\s*1\.5rem/)
+  })
+
   it('publishes the wrapped header height the page shells measure against', () => {
     expect(styles).toMatch(
       /@media \(max-width: 63\.999rem\)[\s\S]*?\.app-main\s*\{[^}]*--app-header-block-size:\s*6\.5rem/,

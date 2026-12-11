@@ -1222,6 +1222,14 @@ input[type='radio']:focus-visible,
   letter-spacing: 0.02em;
 }
 
+/*
+ * The short label is the landscape-phone header's — see that block at the end
+ * of the shell's narrow-width rules.
+ */
+.header-estop__short {
+  display: none;
+}
+
 .header-estop:disabled {
   opacity: 0.5;
 }
@@ -14516,6 +14524,129 @@ body.machine-editor-fullscreen-open {
     height: 100%;
     min-height: 0;
     animation: machine-pane-enter var(--motion-duration-standard) var(--motion-ease-emphasized);
+  }
+}
+
+/*
+ * A phone on its side. The viewport is about 300px tall once the browser has
+ * taken its own bar, and the portrait shell spends it twice: a two-row header
+ * above and a floating bar below left under a hundred pixels of page between
+ * them. Sideways, height is the axis that has run out and width the one with
+ * room, the opposite of the trade the block above makes, so both pieces move
+ * onto width: the navigation becomes a rail on the leading edge, and the
+ * header goes back to one row.
+ *
+ * Orientation alone would also catch a tablet and height alone a portrait
+ * phone with its keyboard up; it takes both to mean this.
+ */
+@media (max-width: 63.999rem) and (max-height: 31.25rem) and (orientation: landscape) {
+  .app-content {
+    display: grid;
+    grid-template:
+      'nav header' auto
+      'nav main' minmax(0, 1fr)
+      / auto minmax(0, 1fr);
+  }
+
+  /*
+   * One row where the controls fit beside the identity, and a second only
+   * where they do not: the actions keep their own width instead of claiming a
+   * full row, so the header wraps on content. It still wraps rather than
+   * clips, because a control past the shell's clipped edge cannot be reached.
+   */
+  .app-header {
+    min-height: 3rem;
+    grid-area: header;
+    padding-block: 0.125rem;
+    row-gap: 0;
+  }
+
+  .app-header > .header-actions {
+    flex: 0 0 auto;
+    margin-inline-start: auto;
+  }
+
+  .app-header .mobile-brand {
+    display: none;
+  }
+
+  /*
+   * The stop keeps a word, the short one its own confirmation already uses.
+   * The full label is what pushes the actions onto a second row at this
+   * width, and a bare glyph is not enough for this control.
+   */
+  .header-estop__label {
+    display: none;
+  }
+
+  .header-estop__short {
+    display: inline;
+  }
+
+  .app-main {
+    --app-header-block-size: 3rem;
+    grid-area: main;
+  }
+
+  /*
+   * In the layout rather than floating over it, so no page has to reserve
+   * clearance for it. It keeps a z-index for its overflow menu, which opens
+   * across the header's row.
+   */
+  .mobile-navigation {
+    position: relative;
+    z-index: 40;
+    inset: auto;
+    grid-area: nav;
+    border: 0;
+    border-inline-end: 1px solid var(--border-subtle);
+    border-radius: 0;
+    padding: 0.375rem;
+    box-shadow: none;
+  }
+
+  /*
+   * Cells give up height before the last one leaves the screen: the rail is
+   * exactly as tall as the viewport and cannot scroll, since a scroll
+   * container would clip the overflow menu that opens out of it.
+   */
+  .mobile-navigation > ul {
+    display: flex;
+    block-size: 100%;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .mobile-navigation > ul > li {
+    display: flex;
+    min-block-size: 0;
+    flex: 0 1 2.75rem;
+  }
+
+  .mobile-nav-link {
+    inline-size: 2.75rem;
+    min-height: 0;
+  }
+
+  /* Beside the rail and growing upward from its last cell. */
+  .mobile-navigation .header-menu__panel {
+    max-block-size: calc(100dvh - 1rem);
+    inset-block: auto 0;
+    inset-inline: calc(100% + 0.5rem) auto;
+    overflow-y: auto;
+  }
+
+  .standard-page,
+  .workspace-page {
+    padding-block-end: var(--page-shell-pad-top-base);
+  }
+
+  .standard-page {
+    --page-shell-sticky-end: var(--page-shell-pad-top-base);
+  }
+
+  .page-heading-fab {
+    inset-block-end: 1.5rem;
   }
 }
 
