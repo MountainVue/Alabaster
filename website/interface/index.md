@@ -56,6 +56,11 @@ is a bottom bar with four destinations: Overview, Console, Print files, and
 History. Everything else, including Configuration and Machine, sits behind
 an overflow menu.
 
+Held upright, a phone gives a scrolling page the whole screen. The header
+scrolls away with the page and returns at the top, emergency stop included.
+The bottom bar slips away while you scroll down and comes back as soon as you
+scroll up.
+
 Unsaved configuration edits are flagged on the navigation itself, no matter
 which page you are on. An edit is never lost without your knowledge.
 

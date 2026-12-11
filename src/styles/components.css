@@ -1917,13 +1917,18 @@ input[type='number']::-webkit-inner-spin-button {
  * collapsed page heading halves the first and only the first; when it halved
  * the padding but left the variable whole, every sticky offset overshot by the
  * difference and pinned its element half a padding above the visible top.
+ *
+ * `--app-header-overlap` is added on top of both: the part of the shell a
+ * portrait phone's header lies over (zero everywhere else). A sticky offset
+ * that cancels the padding has to cancel it too, or it pins its element a
+ * header's height below the visible top once the header has scrolled away.
  */
 .standard-page,
 .workspace-page {
   --page-shell-pad-top-base: clamp(1rem, 2vw, 2rem);
   --page-shell-pad-top: var(--page-shell-pad-top-base);
   padding: clamp(1rem, 2vw, 2rem);
-  padding-top: var(--page-shell-pad-top);
+  padding-top: calc(var(--app-header-overlap, 0px) + var(--page-shell-pad-top));
 }
 
 .desktop-sidebar,
@@ -11007,7 +11012,7 @@ select {
   align-self: start;
   gap: 0.15rem;
   position: sticky;
-  top: calc(-1 * var(--page-shell-pad-top, 0rem));
+  top: calc(-1 * (var(--app-header-overlap, 0px) + var(--page-shell-pad-top, 0rem)));
   z-index: 1;
   padding-block: 0.5rem;
   background: var(--surface-canvas);
@@ -14319,9 +14324,10 @@ body.machine-editor-fullscreen-open {
    * row or two depending on whether Klipper is holding config changes, and a
    * fixed `calc(100dvh - 10rem)` would be wrong exactly when that button
    * appears. The column measures itself instead — the header takes the height
-   * it needs and the canvas fills what is left. The end padding is the
-   * clearance the floating mobile bar used to buy with the second `5rem` of
-   * that constant.
+   * it needs and the canvas fills what is left. On a portrait phone the header
+   * leaves the column altogether and lies over the page; see the block after
+   * this one. The end padding is the clearance the floating mobile bar used to
+   * buy with the second `5rem` of that constant.
    */
   /*
    * A definite height, not a minimum: the canvas below fills what the header
@@ -14396,6 +14402,71 @@ body.machine-editor-fullscreen-open {
   }
 }
 
+/*
+ * A portrait phone: the narrow shell above, less the sideways phone below
+ * (`min-height` or `portrait` is the inverse of that block's height and
+ * orientation pair). Here the chrome gets out of the page's way as it
+ * scrolls, driven by `useMobileChromeScroll`.
+ *
+ * The header lies over the top of the page instead of above it, and is moved
+ * up by exactly as far as the page has scrolled, so it leaves with the
+ * content. Over rather than above because the page owns its scroll, not the
+ * document: a header in the column above the shell can only leave by giving
+ * its height back to the column, and a column resized on every scroll frame
+ * lays the whole page out again, where a transform costs nothing. The shells
+ * pad their top by the header's measured height instead
+ * (`--app-header-overlap`), so a page at rest starts where it always did.
+ *
+ * The header comes back only as the page returns to its top, and the
+ * emergency stop leaves with it. That is a deliberate trade, not an oversight:
+ * see "Global header" in interface-standards.md.
+ */
+@media (max-width: 63.999rem) and (min-height: 31.251rem),
+  (max-width: 63.999rem) and (orientation: portrait) {
+  .app-content {
+    --app-header-overlap: var(--app-header-measured-size, 6.5rem);
+    position: relative;
+  }
+
+  .app-header {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: 0;
+    transform: translateY(calc(-1 * var(--app-header-scroll-offset, 0px)));
+  }
+
+  /*
+   * A printer that failed to boot puts its notice above the page, outside the
+   * shell's scroll, where a header lying over the page would cover it. The
+   * header goes back into the column for as long as the notice is shown.
+   */
+  .app-content:has(> .app-main > .printer-fault) {
+    --app-header-overlap: 0px;
+  }
+
+  .app-content:has(> .app-main > .printer-fault) > .app-header {
+    position: relative;
+    transform: none;
+  }
+
+  /*
+   * Out of the way while the reader scrolls down, back as soon as they scroll
+   * up. Keyboard focus inside it holds it on screen, so tabbing never lands on
+   * a cell below the fold. The focus a tap leaves behind does not: it would
+   * keep the bar out on every page after the first one navigated to.
+   */
+  .mobile-navigation--scrolled-away:not(:has(:focus-visible)) {
+    transform: translateY(calc(100% + 1.5rem));
+  }
+}
+
+@media (max-width: 63.999rem) and (min-height: 31.251rem) and (prefers-reduced-motion: reduce),
+  (max-width: 63.999rem) and (orientation: portrait) and (prefers-reduced-motion: reduce) {
+  .mobile-navigation {
+    transition: none;
+  }
+}
+
 @media (max-width: 54.999rem) {
   /*
    * Height and the flex fill come from the wider narrow-width block above; this
@@ -14406,7 +14477,7 @@ body.machine-editor-fullscreen-open {
   .workspace-page {
     --page-shell-pad-top-base: 0.75rem;
     padding-inline: 0.75rem;
-    padding-block-start: var(--page-shell-pad-top);
+    padding-block-start: calc(var(--app-header-overlap, 0px) + var(--page-shell-pad-top));
     padding-block-end: 5rem;
   }
 
@@ -15325,7 +15396,7 @@ body.machine-editor-fullscreen-open {
  */
 .calibration-stages {
   position: sticky;
-  top: calc(-1 * var(--page-shell-pad-top, 0rem));
+  top: calc(-1 * (var(--app-header-overlap, 0px) + var(--page-shell-pad-top, 0rem)));
   z-index: 1;
   flex: 0 0 auto;
   background: var(--surface-canvas);

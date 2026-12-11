@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RouterLink, RouterView } from 'vue-router'
+import { RouterLink, RouterView, useRoute } from 'vue-router'
 
 import ActivityList from '@/components/ActivityList.vue'
 import AlabasterMark from '@/components/AlabasterMark.vue'
@@ -28,6 +28,7 @@ import { useFont } from '@/composables/useFont'
 import { useHiddenDestinations } from '@/composables/useHiddenDestinations'
 import { useShowUnsupportedDestinations } from '@/composables/useShowUnsupportedDestinations'
 import { useMinimalisticSidebar } from '@/composables/useMinimalisticSidebar'
+import { useMobileChromeScroll } from '@/composables/useMobileChromeScroll'
 import { useSelectValueOnFocus } from '@/composables/useSelectValueOnFocus'
 import { useSidebar } from '@/composables/useSidebar'
 import { useTheme } from '@/composables/useTheme'
@@ -74,6 +75,14 @@ useConsoleFont()
 useConsoleWeight()
 const { isSidebarCollapsed, toggleSidebar } = useSidebar()
 const { isMinimalisticSidebar } = useMinimalisticSidebar()
+const route = useRoute()
+const appContent = ref<HTMLElement | null>(null)
+const appHeader = ref<HTMLElement | null>(null)
+const { isNavigationHidden: isMobileNavigationHidden } = useMobileChromeScroll(
+  appContent,
+  appHeader,
+  () => route.fullPath,
+)
 const { themePack } = useTheme()
 const hiddenDestinations = useHiddenDestinations()
 const { enabled: showUnsupportedDestinations } = useShowUnsupportedDestinations()
@@ -644,8 +653,9 @@ async function discardPendingConfig(): Promise<void> {
       </div>
     </aside>
 
-    <div class="app-content min-w-0 flex-1">
+    <div ref="appContent" class="app-content min-w-0 flex-1">
       <header
+        ref="appHeader"
         class="app-header sticky top-0 z-30 flex min-h-20 items-center justify-between gap-3 border-b border-subtle bg-canvas-glass px-4 backdrop-blur-xl sm:px-6 lg:px-10"
       >
         <div class="header-identity flex min-w-0 items-center gap-3">
@@ -1204,6 +1214,7 @@ async function discardPendingConfig(): Promise<void> {
 
       <nav
         class="mobile-navigation fixed inset-x-3 bottom-3 z-40 rounded-xl border border-subtle bg-canvas-glass p-2 shadow-xl backdrop-blur-xl"
+        :class="{ 'mobile-navigation--scrolled-away': isMobileNavigationHidden }"
         :aria-label="t('navigation.label')"
       >
         <!--
