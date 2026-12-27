@@ -194,8 +194,11 @@ refresh, Dashboard's customize) moves that action into a button in the
 bottom-right corner; opening it reveals the action rather than losing it.
 
 **Minimalistic sidebar**: Removes the Alabaster mark and name from the
-sidebar and collapses it to icons only. You can still expand it from its
-collapse button; only the mark and name stay hidden.
+sidebar and makes it narrower, both expanded and collapsed.
+
+**Auto-hide sidebar**: Keeps the sidebar down to its icons and opens it over
+the page while you hover it or move into it with the keyboard. Escape closes
+it. On a touch screen it stays as icons.
 
 ## Display
 
@@ -357,7 +360,7 @@ screen rather than about you:
   view's camera choices. See
   [Several printers](/guide/printers#where-it-is-all-stored).
 - **Device ergonomics**: the screen-awake setting, whether the sidebar is
-  collapsed or minimal, whether page headers are shown, which settings
+  collapsed, minimal, or auto-hidden, whether page headers are shown, which settings
   category you last had open, and the Configuration page's hidden file list,
   collapsed tab rows, and full-screen editor.
 - **Logins and sessions**, which belong to the device you are on.

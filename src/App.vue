@@ -19,6 +19,7 @@ import PrinterFaultNotice from '@/components/PrinterFaultNotice.vue'
 import SaveConfigDialog from '@/components/SaveConfigDialog.vue'
 import AppTooltipHost from '@/components/AppTooltipHost.vue'
 import ToastStack from '@/components/ToastStack.vue'
+import { useAutoHidePanel } from '@/composables/useAutoHidePanel'
 import { useAvailability } from '@/composables/useAvailability'
 import { useConsoleFont } from '@/composables/useConsoleFont'
 import { useConsoleWeight } from '@/composables/useConsoleWeight'
@@ -74,7 +75,17 @@ const { fontId } = useFont()
 const { mode: textWeightMode } = useTextWeight()
 useConsoleFont()
 useConsoleWeight()
-const { isSidebarCollapsed, toggleSidebar } = useSidebar()
+const { isSidebarCollapsed, isSidebarAutoHidden, toggleSidebar } = useSidebar()
+const desktopSidebar = ref<HTMLElement | null>(null)
+const sidebarPeek = useAutoHidePanel({
+  enabled: isSidebarAutoHidden,
+  regions: () => [desktopSidebar.value],
+  busy: () => false,
+  returnFocus: () => null,
+})
+const isSidebarRail = computed(() =>
+  isSidebarAutoHidden.value ? !sidebarPeek.open.value : isSidebarCollapsed.value,
+)
 const { isMinimalisticSidebar } = useMinimalisticSidebar()
 const route = useRoute()
 const {
@@ -398,7 +409,8 @@ function navLinkName(item: NavigationDestination): string {
 }
 
 function navLinkTitle(item: NavigationDestination): string | undefined {
-  return isSidebarCollapsed.value ? navLinkName(item) : undefined
+  // Auto-hidden, hovering a link opens the sidebar and shows the name in place.
+  return isSidebarRail.value && !isSidebarAutoHidden.value ? navLinkName(item) : undefined
 }
 
 /** True when a destination the mobile bar does not show has unsaved work behind it. */
@@ -583,10 +595,18 @@ async function discardPendingConfig(): Promise<void> {
 
   <div
     class="app-shell min-h-screen bg-canvas text-primary"
-    :data-sidebar-collapsed="isSidebarCollapsed"
+    :data-sidebar-collapsed="isSidebarRail"
+    :data-sidebar-auto-hide="isSidebarAutoHidden"
     :data-sidebar-minimal="isMinimalisticSidebar"
   >
-    <aside class="desktop-sidebar border-e border-subtle bg-raised p-7 text-primary">
+    <aside
+      ref="desktopSidebar"
+      class="desktop-sidebar border-e border-subtle bg-raised p-7 text-primary"
+      @pointerenter="sidebarPeek.onStripPointerEnter"
+      @pointerleave="sidebarPeek.onPointerLeave"
+      @focusin="sidebarPeek.onFocusIn"
+      @focusout="sidebarPeek.onFocusOut"
+    >
       <div class="brand-grid" aria-hidden="true"></div>
 
       <div v-if="!isMinimalisticSidebar" class="sidebar-brand relative flex items-center gap-3">
@@ -634,6 +654,7 @@ async function discardPendingConfig(): Promise<void> {
 
       <div class="sidebar-footer relative mt-auto flex items-center gap-3">
         <AppButton
+          v-if="!isSidebarAutoHidden"
           icon-only
           :icon="isSidebarCollapsed ? 'sidebarExpand' : 'sidebarCollapse'"
           class="sidebar-toggle shrink-0 self-start"
@@ -650,8 +671,8 @@ async function discardPendingConfig(): Promise<void> {
             rel="noopener noreferrer"
             class="sidebar-version"
             :title="t('app.versionTitle', { version: appVersion })"
-            :tabindex="isSidebarCollapsed ? -1 : undefined"
-            :aria-hidden="isSidebarCollapsed ? 'true' : undefined"
+            :tabindex="isSidebarRail ? -1 : undefined"
+            :aria-hidden="isSidebarRail ? 'true' : undefined"
           >
             v{{ appVersion }}
           </a>

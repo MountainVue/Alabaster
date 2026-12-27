@@ -1049,3 +1049,27 @@ describe('SettingsView — backup', () => {
     expect((removePrinterRow().get('input').element as HTMLInputElement).checked).toBe(false)
   })
 })
+
+describe('SettingsView — sidebar', () => {
+  it.each([false, true])(
+    'leaves the collapsed state (%s) alone when minimalistic mode is toggled',
+    async (collapsed) => {
+      const { useSidebar } = await import('@/composables/useSidebar')
+      const { isSidebarCollapsed, setSidebarCollapsed } = useSidebar()
+      setSidebarCollapsed(collapsed)
+      useSettingsCategory().setActiveCategory('all')
+
+      const wrapper = await mountView()
+      const toggle = wrapper
+        .findAll('label.check-row')
+        .find((row) => row.text() === 'Minimalistic sidebar')!
+        .get('input')
+
+      await toggle.trigger('change')
+      expect(isSidebarCollapsed.value).toBe(collapsed)
+
+      await toggle.trigger('change')
+      expect(isSidebarCollapsed.value).toBe(collapsed)
+    },
+  )
+})

@@ -3315,7 +3315,8 @@
       "show": "Show",
       "hide": "Hide"
     },
-    "minimalisticSidebar": "Minimalistic sidebar"
+    "minimalisticSidebar": "Minimalistic sidebar",
+    "autoHideSidebar": "Auto-hide sidebar"
   },
   "display": {
     "eyebrow": "Display",

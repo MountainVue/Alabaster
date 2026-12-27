@@ -96,7 +96,7 @@ const { consoleFont, fonts: consoleFonts, setConsoleFont } = useConsoleFont()
 const { mode: consoleWeightMode, setConsoleWeightMode } = useConsoleWeight()
 const { mode: pageHeaderVisibility, setPageHeaderVisibility } = usePageHeaders()
 const { isMinimalisticSidebar, setMinimalisticSidebar } = useMinimalisticSidebar()
-const { setSidebarCollapsed } = useSidebar()
+const { isSidebarAutoHidden, setSidebarAutoHidden } = useSidebar()
 const { timeMode, dateMode, dateCustomPattern, setTimeMode, setDateMode, setDateCustomPattern } =
   useDateTimeFormatMode()
 const wakeLock = useWakeLock()
@@ -141,13 +141,6 @@ const textWeightModes: readonly TextWeightMode[] = [
 ]
 const consoleWeightModes: readonly ConsoleWeightMode[] = ['regular', 'bold']
 const pageHeaderVisibilities: readonly PageHeaderVisibility[] = ['show', 'hide']
-
-/** Turning minimalistic mode on also collapses the sidebar immediately, rather than only changing its future default. */
-function toggleMinimalisticSidebar(): void {
-  const next = !isMinimalisticSidebar.value
-  setMinimalisticSidebar(next)
-  if (next) setSidebarCollapsed(true)
-}
 const timeFormatModes: readonly TimeFormatMode[] = ['auto', 'h23', 'h12']
 
 // Fixed rather than live: every option's parenthesized example reads off the
@@ -1620,14 +1613,24 @@ const lastSyncedDisplay = computed(() => {
               </label>
             </div>
 
-            <label class="check-row mt-7">
-              <input
-                type="checkbox"
-                :checked="isMinimalisticSidebar"
-                @change="toggleMinimalisticSidebar"
-              />
-              <span>{{ t('theme.minimalisticSidebar') }}</span>
-            </label>
+            <div class="check-set mt-7">
+              <label class="check-row">
+                <input
+                  type="checkbox"
+                  :checked="isMinimalisticSidebar"
+                  @change="setMinimalisticSidebar(!isMinimalisticSidebar)"
+                />
+                <span>{{ t('theme.minimalisticSidebar') }}</span>
+              </label>
+              <label class="check-row">
+                <input
+                  type="checkbox"
+                  :checked="isSidebarAutoHidden"
+                  @change="setSidebarAutoHidden(!isSidebarAutoHidden)"
+                />
+                <span>{{ t('theme.autoHideSidebar') }}</span>
+              </label>
+            </div>
           </section>
 
           <section v-if="showCategory('display')" class="page-card">

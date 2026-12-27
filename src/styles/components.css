@@ -2181,7 +2181,7 @@ input[type='number']::-webkit-inner-spin-button {
  * constant to the other), which is why `padding-inline` still carries a
  * transition on `.desktop-sidebar` above and on `.sidebar-nav-link` below —
  * that one moment eases instead of snapping, exactly like the width change it
- * coincides with (turning minimal on also collapses the rail, so both change
+ * coincides with (each mode has its own pair of rail widths, so both change
  * together).
  */
 .app-shell[data-sidebar-minimal='true'] .desktop-sidebar {
@@ -14703,6 +14703,30 @@ body.machine-editor-fullscreen-open {
     flex-direction: column;
     opacity: 1;
     transform: translateX(0);
+  }
+
+  /*
+   * Auto-hidden, the page only ever reserves the icon rail, and the sidebar
+   * opens over it. In flow, every pass of the pointer would reflow the whole
+   * dashboard.
+   */
+  .app-shell[data-sidebar-auto-hide='true'] {
+    padding-inline-start: 6.5rem;
+  }
+
+  .app-shell[data-sidebar-auto-hide='true'][data-sidebar-minimal='true'] {
+    padding-inline-start: 3.25rem;
+  }
+
+  .app-shell[data-sidebar-auto-hide='true'] .desktop-sidebar {
+    position: fixed;
+    z-index: 50;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+  }
+
+  .app-shell[data-sidebar-auto-hide='true'][data-sidebar-collapsed='false'] .desktop-sidebar {
+    box-shadow: 0.75rem 0 2rem color-mix(in srgb, var(--ito-black) 16%, transparent);
   }
 
   .mobile-brand,
