@@ -9,9 +9,8 @@ export default tseslint.config(
       // Workflow scripts persisted here run against runtime-injected globals.
       '.claude/**',
       'coverage/**',
-      'dist/**',
+      '**/dist/**',
       'website/.vitepress/cache/**',
-      'website/.vitepress/dist/**',
     ],
   },
   eslint.configs.recommended,
