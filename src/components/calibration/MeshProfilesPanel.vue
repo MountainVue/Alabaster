@@ -14,6 +14,11 @@ import { useBedMeshStore } from '@/stores/bedMesh'
 import { useConfirmationsStore } from '@/stores/confirmations'
 import { usePrinterStore } from '@/stores/printer'
 
+defineProps<{
+  /** The mesh procedure is already open beside this panel, so there is nothing for Calibrate to open. */
+  meshProcedureOpen: boolean
+}>()
+
 /** The reader asked for a mesh: the host opens the mesh procedure. */
 const emit = defineEmits<{ calibrate: [] }>()
 
@@ -94,6 +99,7 @@ function validateMeshName(value: string, except?: string): string | undefined {
         sent two different commands.
       -->
       <AppButton
+        v-if="!meshProcedureOpen"
         size="xs"
         :pending="printer.pendingCommands.bedMesh"
         icon="mesh"

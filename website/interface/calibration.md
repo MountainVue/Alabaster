@@ -213,7 +213,7 @@ one onto the printer to see what it contains.
 
 | Action           | Notes                                                                           |
 | ---------------- | ------------------------------------------------------------------------------- |
-| Calibrate mesh   | Opens the bed mesh calibration beside it, with its profile and probe count.     |
+| Calibrate mesh   | Opens the bed mesh calibration from another calibration on the same page.       |
 | Load             | Makes a saved profile active.                                                   |
 | Save loaded mesh | Names and stores the mesh currently loaded.                                     |
 | Rename           | Klipper can only rename the loaded profile, so the page says so when it is not. |

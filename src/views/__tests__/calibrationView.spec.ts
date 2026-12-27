@@ -741,17 +741,45 @@ describe('Calibration view', () => {
     expect(saveBedMeshProfile).toHaveBeenCalledWith('warm')
   })
 
-  it('refuses mesh commands while a print is running', async () => {
-    const printerConfig = await import('@/stores/printerConfig')
-    vi.spyOn(printerConfig.usePrinterConfigStore(pinia), 'hasBedMesh', 'get').mockReturnValue(true)
-    usePrinterStore(pinia).printStats.state = 'printing'
+  describe("the mesh profiles' Calibrate mesh", () => {
+    function calibrateButton(view: VueWrapper) {
+      return view
+        .findAll('.calibration-card__aside button')
+        .find((button) => button.text().includes('Calibrate mesh'))
+    }
 
-    const view = await mountView('bed')
+    async function mountBedWithAxisTwist() {
+      const printerConfig = await import('@/stores/printerConfig')
+      const config = printerConfig.usePrinterConfigStore(pinia)
+      config.settings = {
+        ...config.settings,
+        probe: {},
+        bed_mesh: {},
+        axis_twist_compensation: {},
+      } as never
+      const view = await mountView('bed')
+      await selectProcedure(view, 'axisTwist')
+      return view
+    }
 
-    const calibrate = view
-      .findAll('.calibration-card__aside button')
-      .find((button) => button.text().includes('Calibrate mesh'))
-    expect(calibrate!.attributes('disabled')).toBeDefined()
+    it('opens the mesh procedure, and is gone once that procedure is open', async () => {
+      const view = await mountBedWithAxisTwist()
+
+      await calibrateButton(view)!.trigger('click')
+      await flushPromises()
+
+      const open = view.get('.calibration-procedure[aria-current="true"]')
+      expect(open.text()).toContain(i18n.global.t('calibration.procedure.bedMesh.name'))
+      expect(view.find('.calibration-profiles, .calibration-stage__profiles').exists()).toBe(true)
+      expect(calibrateButton(view)).toBeUndefined()
+    })
+
+    it('is refused while a print is running', async () => {
+      usePrinterStore(pinia).printStats.state = 'printing'
+      const view = await mountBedWithAxisTwist()
+
+      expect(calibrateButton(view)!.attributes('disabled')).toBeDefined()
+    })
   })
 
   /**

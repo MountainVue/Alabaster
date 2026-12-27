@@ -148,6 +148,7 @@ function showsMap(procedure: CalibrationProcedure | null): boolean {
       <MeshProfilesPanel
         v-if="hasBedMesh && showsMap(procedure)"
         class="calibration-stage__profiles"
+        :mesh-procedure-open="procedure?.id === 'bedMesh'"
         @calibrate="selection.selectProcedure('bed', 'bedMesh')"
       />
     </template>
