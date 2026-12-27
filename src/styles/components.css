@@ -14628,10 +14628,20 @@ body.machine-editor-fullscreen-open {
     min-height: 0;
   }
 
-  /* Beside the rail and growing upward from its last cell. */
+  /*
+   * Beside the rail and placed against the rail, not against the cell that
+   * opens it. The menu is nearly as tall as the screen, so anchored to its own
+   * trigger it ran off whichever edge it grew toward: the cells sit at the top
+   * of the rail, and a panel growing upward from the last of them lost its
+   * first rows above the viewport.
+   */
+  .mobile-navigation .header-menu {
+    position: static;
+  }
+
   .mobile-navigation .header-menu__panel {
     max-block-size: calc(100dvh - 1rem);
-    inset-block: auto 0;
+    inset-block: 0.5rem auto;
     inset-inline: calc(100% + 0.5rem) auto;
     overflow-y: auto;
   }
