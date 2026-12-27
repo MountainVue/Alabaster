@@ -25,7 +25,7 @@ Alabaster shows three things a bare reading does not:
 - **`8°/min`**: the current climb rate.
 - **`Not climbing`**: the heater has a target but is not reaching it. This
   can flag a loose thermistor, a failed heater cartridge, or a part fan
-  pointed the wrong way. The warning appears immediately, before you would
+  pointed the wrong way. The warning appears within a minute, before you would
   notice a slow climb on your own.
 
 It works like a stopwatch, not a simulation of Klipper's control loop, so it

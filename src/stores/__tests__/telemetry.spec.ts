@@ -1,5 +1,5 @@
 import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type {
   JsonRpcNotification,
@@ -469,6 +469,128 @@ describe('heat-up history', () => {
   })
 
   /*
+   * A heater that reached its target long ago has had its request on file ever
+   * since, so the request alone cannot say when it fell short. Cold filament
+   * pushed through by a load macro sags a hotend several degrees in seconds,
+   * and the window still held the warmer readings from before it.
+   */
+  it('does not call a heater stalled the moment it sags below a target it had reached', async () => {
+    const { telemetry, push } = await withLiveExtruder()
+
+    push(0, { temperature: 218, target: 220 })
+    for (let eventtime = 1; eventtime <= 120; eventtime += 1) push(eventtime, { temperature: 220 })
+    for (let eventtime = 121; eventtime <= 130; eventtime += 1) {
+      push(eventtime, { temperature: 215 })
+      expect(telemetry.isStalled('extruder')).toBe(false)
+    }
+
+    for (let eventtime = 131; eventtime <= 175; eventtime += 1)
+      push(eventtime, { temperature: 215 })
+    expect(telemetry.isStalled('extruder')).toBe(true)
+  })
+
+  it('does not call a heater stalled while its target waits for a home to finish', async () => {
+    const { telemetry, push } = await withLiveExtruder()
+
+    push(0, { temperature: 25, target: 200, power: 0 })
+    for (let eventtime = 1; eventtime <= 90; eventtime += 1) {
+      push(eventtime, { temperature: 25, power: 0 })
+      expect(telemetry.isStalled('extruder')).toBe(false)
+    }
+
+    // Powered at last, but the sensor has not felt it yet.
+    push(91, { temperature: 25, power: 1 })
+    push(93, { temperature: 25, power: 1 })
+    expect(telemetry.isStalled('extruder')).toBe(false)
+
+    // Driven flat out for a whole window with nothing to show for it.
+    for (let eventtime = 94; eventtime <= 135; eventtime += 1) {
+      push(eventtime, { temperature: 25, power: 1 })
+    }
+    expect(telemetry.isStalled('extruder')).toBe(true)
+  })
+
+  it('does not call a heater stalled for undershooting a lowered target', async () => {
+    const { telemetry, push } = await withLiveExtruder()
+
+    push(0, { temperature: 240, target: 240 })
+    push(1, { temperature: 240, target: 200 })
+    for (let second = 1; second <= 43; second += 1) push(1 + second, { temperature: 240 - second })
+
+    expect(telemetry.readings.extruder?.temperature).toBe(197)
+    expect(telemetry.isStalled('extruder')).toBe(false)
+  })
+
+  it('counts a climb from its lowest reading when a cooling heater is asked to heat again', async () => {
+    const { telemetry, push } = await withLiveExtruder()
+
+    push(0, { temperature: 100, target: 0 })
+    push(1, { temperature: 100, target: 110 })
+    for (let second = 1; second <= 20; second += 1) {
+      push(1 + second, { temperature: 100 - second * 0.25 })
+    }
+    for (let second = 1; second <= 24; second += 1) {
+      push(21 + second, { temperature: 95 + second * 0.2 })
+    }
+
+    expect(telemetry.isStalled('extruder')).toBe(false)
+  })
+
+  describe('when the host reboots and its clock starts over', () => {
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    async function withRebootedHost() {
+      vi.useFakeTimers()
+      const live = await withLiveExtruder()
+      for (let eventtime = 50_000; eventtime <= 50_060; eventtime += 1) {
+        live.push(eventtime, { temperature: 25, target: 0, power: 0 })
+      }
+      vi.advanceTimersByTime(90_000)
+      live.push(40, { temperature: 24, target: 0, power: 0 })
+      return live
+    }
+
+    it('keeps recording, with the older readings dated by how long the host was away', async () => {
+      const { telemetry, push } = await withRebootedHost()
+      push(41, { temperature: 24.5 })
+
+      const times = telemetry.temperatureHistory.map((point) => point.eventtime)
+      expect(times).toHaveLength(63)
+      expect(times.slice(-3)).toEqual([-50, 40, 41])
+      expect(times[0]).toBe(-110)
+    })
+
+    it('does not judge a new target against readings from before the reboot', async () => {
+      const { telemetry, push } = await withRebootedHost()
+      push(42, { temperature: 24, target: 200, power: 1 })
+      push(50, { temperature: 30 })
+
+      expect(telemetry.isStalled('extruder')).toBe(false)
+    })
+
+    it('goes on learning a climb whose target the printer came back to', async () => {
+      vi.useFakeTimers()
+      const { telemetry, push } = await withLiveExtruder()
+      push(50_000, { temperature: 25, target: 220, power: 1 })
+      push(50_001, { temperature: 25, target: 220, power: 1 })
+      vi.advanceTimersByTime(90_000)
+      pushClimb(push, { from: 25, target: 220, startAt: 40 })
+
+      expect(Object.keys(telemetry.heatCurves.extruder ?? {})).toHaveLength(1)
+    })
+
+    it('leaves the history alone when a snapshot arrives slightly out of order', async () => {
+      const { telemetry, push } = await withLiveExtruder()
+      push(100, { temperature: 25, target: 0 })
+      push(99.5, { temperature: 25, target: 0 })
+
+      expect(telemetry.temperatureHistory.map((point) => point.eventtime)).toEqual([100])
+    })
+  })
+
+  /*
    * The defect this replaced. `maximumHistoryPoints` claimed to be sized
    * against the widest chart window rather than an assumed interval, and had
    * assumed one: Moonraker pushes about four times a second, so a naive
@@ -781,5 +903,22 @@ describe('heater stall detection', () => {
       }),
     }
     expect(telemetry.isStalled('heater_bed')).toBe(false)
+  })
+
+  it('never judges a temperature fan, which cools toward its target and cannot climb', () => {
+    const telemetry = useTelemetryStore()
+    telemetry.temperatureHistory = [
+      { eventtime: 0, values: { 'temperature_fan chamber': 27 } },
+      { eventtime: 45, values: { 'temperature_fan chamber': 27 } },
+    ]
+    telemetry.readings = {
+      'temperature_fan chamber': reading({
+        objectName: 'temperature_fan chamber',
+        kind: 'temperatureFan',
+        temperature: 27,
+        target: 45,
+      }),
+    }
+    expect(telemetry.isStalled('temperature_fan chamber')).toBe(false)
   })
 })

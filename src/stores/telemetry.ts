@@ -59,6 +59,12 @@ const historyIntervalSeconds = 1
  * same rhythm rather than interleaving at odd spacings.
  */
 const moonrakerStoreIntervalSeconds = 1
+/**
+ * How far `eventtime` must step backwards to mean the host rebooted. It is
+ * time since boot, so it never runs backwards otherwise; the allowance is for a
+ * subscription snapshot that lands just behind the pushes around it.
+ */
+const clockRestartSeconds = 5
 /** The window a rate-of-change or time-to-target estimate is fit against. */
 const rateWindowSeconds = 30
 /** Below this magnitude a fitted slope is noise, not a trend. */
@@ -325,6 +331,8 @@ export const useTelemetryStore = defineStore('telemetry', () => {
    */
   const leds = shallowRef<Record<string, LedColor>>({})
   const lastEventtime = ref<number | null>(null)
+  /** Wall-clock moment `lastEventtime` arrived, in milliseconds. */
+  let lastEventtimeReceivedAt = 0
   const temperatureHistory = shallowRef<TemperatureHistoryPoint[]>([])
   const printers = usePrintersStore()
   const printerConfig = usePrinterConfigStore()
@@ -514,11 +522,27 @@ export const useTelemetryStore = defineStore('telemetry', () => {
    * been asked to. The grace period on top covers the first seconds after the
    * request, where the block is absorbing power without the sensor showing it
    * yet.
+   *
+   * **And of those, only the unbroken run that is short of the target.** A
+   * request can be minutes old when the heater falls short: a macro pushes cold
+   * filament through a hotend that was holding, or a lowered target is
+   * undershot. The readings before that were at or above the target, so
+   * measuring gain from them convicts the heater the moment it dips.
+   *
+   * Readings taken with the heater unpowered end the run too. A target can be
+   * on show while the printer is still busy with something else, such as a home
+   * and its `M400`; until power is applied there is no climb to fail at.
+   *
+   * Gain is measured from the lowest reading of that run, since a heater asked
+   * to heat while still cooling spends the start of it falling.
    */
   function computeStalled(objectName: string): boolean {
     const reading = readings.value[objectName]
     if (!reading || reading.target === null || reading.temperature === null) return false
+    // A temperature fan only cools; sitting below its target is it working.
+    if (reading.kind === 'temperatureFan') return false
     if (reading.target - reading.temperature <= stallSettleMargin) return false
+    if (reading.power === 0) return false
 
     const requestedAt = targetRequestedAt.get(objectName)
     const latest = lastEventtime.value
@@ -526,14 +550,27 @@ export const useTelemetryStore = defineStore('telemetry', () => {
       return false
     }
 
-    const points = pointsWithin(temperatureHistory.value, objectName, stallWindowSeconds).filter(
-      (point) => requestedAt === undefined || point.eventtime >= requestedAt,
+    const target = reading.target
+    const sinceRequest = pointsWithin(
+      temperatureHistory.value,
+      objectName,
+      stallWindowSeconds,
+    ).filter((point) => requestedAt === undefined || point.eventtime >= requestedAt)
+    const unpoweredAt = new Set(
+      pointsWithin(temperatureHistory.value, objectName, stallWindowSeconds, 'powers')
+        .filter((point) => point.value === 0)
+        .map((point) => point.eventtime),
     )
+    const lastNotClimbing = sinceRequest
+      .map((point) => target - point.value <= stallSettleMargin || unpoweredAt.has(point.eventtime))
+      .lastIndexOf(true)
+    const points = sinceRequest.slice(lastNotClimbing + 1)
     if (points.length < 2) return false
     const spanSeconds = points[points.length - 1]!.eventtime - points[0]!.eventtime
     if (spanSeconds < stallMinimumSpanSeconds) return false
 
-    const gained = points[points.length - 1]!.value - points[0]!.value
+    const lowest = Math.min(...points.map((point) => point.value))
+    const gained = points[points.length - 1]!.value - lowest
     return gained < stallEpsilon
   }
 
@@ -680,7 +717,33 @@ export const useTelemetryStore = defineStore('telemetry', () => {
     return true
   }
 
+  /**
+   * Moves everything dated by the old clock onto the new one after a host
+   * reboot. Left alone, every new reading is older than the newest recorded one
+   * and is refused, so the chart stays frozen until the new uptime passes the
+   * old — days, on a printer that is rarely switched off. The history is moved
+   * rather than dropped because it is still this printer's, and how long the
+   * host was away is known only to the browser's own clock.
+   */
+  function followClockRestart(eventtime: number): void {
+    const previous = lastEventtime.value
+    if (previous === null || previous - eventtime < clockRestartSeconds) return
+
+    const secondsAway = Math.max(0, (Date.now() - lastEventtimeReceivedAt) / 1000)
+    const shift = eventtime - secondsAway - previous
+    temperatureHistory.value = temperatureHistory.value.map((point) => ({
+      ...point,
+      eventtime: point.eventtime + shift,
+    }))
+    for (const objectName of targetRequestedAt.keys()) targetRequestedAt.set(objectName, eventtime)
+    heatRecorders.clear()
+    lastEventtime.value = eventtime
+    lastEventtimeReceivedAt = Date.now()
+  }
+
   function mergeStatus(status: Record<string, unknown>, eventtime?: number): void {
+    if (eventtime !== undefined && Number.isFinite(eventtime)) followClockRestart(eventtime)
+
     let temperatureChanged = false
     let changed = false
 
@@ -704,6 +767,7 @@ export const useTelemetryStore = defineStore('telemetry', () => {
 
     if (!changed || eventtime === undefined || !Number.isFinite(eventtime)) return
     lastEventtime.value = eventtime
+    lastEventtimeReceivedAt = Date.now()
     if (!temperatureChanged) return
 
     // A push that lands before discovery has named the sensors would record a
