@@ -34,6 +34,8 @@
     "console": "Console",
     "settings": "Settings",
     "more": "More",
+    "enterFullscreen": "Fullscreen",
+    "exitFullscreen": "Exit fullscreen",
     "collapseSidebar": "Collapse sidebar",
     "expandSidebar": "Expand sidebar",
     "unsavedChanges": "Unsaved changes",
@@ -3257,6 +3259,7 @@
     "errors": {
       "invalidEndpoint": "Enter a valid Moonraker address.",
       "unauthorized": "This printer requires you to log in. Log in from the Accounts category below.",
+      "untrusted": "Moonraker answered, but does not trust this page's address. In moonraker.conf, under [authorization], add {entry} to cors_domains and restart Moonraker. If it still refuses, add this device and 127.0.0.1 to trusted_clients.",
       "connectionFailed": "Moonraker could not be reached. Alabaster will keep trying in the background.",
       "originRefused": "Something answered at that address, but refused the connection. If it's Moonraker, add this browser's address to its authorization settings.",
       "requestFailed": "Moonraker returned an unexpected response. Alabaster will keep trying."

@@ -51,5 +51,23 @@ describe('dashboard viewport', () => {
       expect(wrapper.vm.$el.textContent).toBe('tablet')
       wrapper.unmount()
     })
+
+    it('keeps following the width while the whole application is fullscreen', async () => {
+      setWidth(390)
+      const wrapper = mount(
+        defineComponent({
+          setup() {
+            const { viewport } = useDashboardViewport()
+            return () => h('p', viewport.value)
+          },
+        }),
+      )
+
+      setFullscreenElement(document.documentElement)
+      setWidth(844)
+      await wrapper.vm.$nextTick()
+      expect(wrapper.vm.$el.textContent).toBe('tablet')
+      wrapper.unmount()
+    })
   })
 })

@@ -28,6 +28,7 @@ import { useFont } from '@/composables/useFont'
 import { useHiddenDestinations } from '@/composables/useHiddenDestinations'
 import { useShowUnsupportedDestinations } from '@/composables/useShowUnsupportedDestinations'
 import { useMinimalisticSidebar } from '@/composables/useMinimalisticSidebar'
+import { useAppFullscreen } from '@/composables/useAppFullscreen'
 import { useMobileChromeScroll } from '@/composables/useMobileChromeScroll'
 import { useSelectValueOnFocus } from '@/composables/useSelectValueOnFocus'
 import { useSidebar } from '@/composables/useSidebar'
@@ -76,6 +77,11 @@ useConsoleWeight()
 const { isSidebarCollapsed, toggleSidebar } = useSidebar()
 const { isMinimalisticSidebar } = useMinimalisticSidebar()
 const route = useRoute()
+const {
+  isSupported: isFullscreenSupported,
+  isActive: isAppFullscreen,
+  toggle: toggleAppFullscreen,
+} = useAppFullscreen()
 const appContent = ref<HTMLElement | null>(null)
 const appHeader = ref<HTMLElement | null>(null)
 const { isNavigationHidden: isMobileNavigationHidden } = useMobileChromeScroll(
@@ -1273,6 +1279,27 @@ async function discardPendingConfig(): Promise<void> {
                     — {{ t('navigation.unsavedChanges') }}
                   </span>
                 </RouterLink>
+                <template v-if="isFullscreenSupported">
+                  <p class="header-menu__divider" role="separator"></p>
+                  <AppButton
+                    variant="quiet"
+                    size="sm"
+                    start
+                    block
+                    icon="fullscreen"
+                    :label="
+                      isAppFullscreen
+                        ? t('navigation.exitFullscreen')
+                        : t('navigation.enterFullscreen')
+                    "
+                    @click="
+                      () => {
+                        close()
+                        void toggleAppFullscreen()
+                      }
+                    "
+                  />
+                </template>
                 <p class="header-menu__divider" role="separator"></p>
                 <a
                   :href="releaseUrl"

@@ -34,6 +34,8 @@
     "console": "Konsoll",
     "settings": "Innstillinger",
     "more": "Mer",
+    "enterFullscreen": "Fullskjerm",
+    "exitFullscreen": "Avslutt fullskjerm",
     "collapseSidebar": "Slå sammen sidemenyen",
     "expandSidebar": "Utvid sidemenyen",
     "unsavedChanges": "Ulagrede endringer",
@@ -3257,6 +3259,7 @@
     "errors": {
       "invalidEndpoint": "Skriv inn en gyldig Moonraker-adresse.",
       "unauthorized": "Denne skriveren krever at du logger inn. Logg inn fra Kontoer-kategorien nedenfor.",
+      "untrusted": "Moonraker svarte, men stoler ikke på adressen til denne siden. Legg til {entry} i cors_domains under [authorization] i moonraker.conf, og start Moonraker på nytt. Hvis den fortsatt avviser, legg til denne enheten og 127.0.0.1 i trusted_clients.",
       "connectionFailed": "Kunne ikke nå Moonraker. Alabaster fortsetter å prøve i bakgrunnen.",
       "originRefused": "Noe svarte på den adressen, men avviste tilkoblingen. Hvis det er Moonraker, legg til denne nettleserens adresse i autorisasjonsinnstillingene.",
       "requestFailed": "Moonraker ga et uventet svar. Alabaster fortsetter å prøve."

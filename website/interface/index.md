@@ -62,6 +62,11 @@ scrolls away with the page and returns at the top, emergency stop included.
 The bottom bar slips away while you scroll down and comes back as soon as you
 scroll up.
 
+To drop the browser's own address bar as well, choose **Fullscreen** in the
+overflow menu. On an iPhone, where browsers do not offer that, add Alabaster
+to the home screen from the browser's share menu: it then opens as its own
+app, with no browser bars at all.
+
 Unsaved configuration edits are flagged on the navigation itself, no matter
 which page you are on. An edit is never lost without your knowledge.
 
