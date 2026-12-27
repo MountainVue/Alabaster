@@ -28,6 +28,8 @@ export interface GcodeLoadResult {
 
 export interface GcodeLoadOptions {
   signal: AbortSignal
+  /** Sent with a download, for a printer that requires a login. */
+  headers?: Record<string, string>
   /**
    * The machine's filament diameter, which the parser squares when recovering a
    * bead's width from the extruded volume. Omitted falls back to 1.75 mm.
@@ -170,7 +172,11 @@ export async function fetchAndParseGcode(
   url: string,
   options: GcodeLoadOptions,
 ): Promise<GcodeLoadResult> {
-  const response = await fetch(url, { signal: options.signal, cache: 'no-store' })
+  const response = await fetch(url, {
+    signal: options.signal,
+    cache: 'no-store',
+    ...(options.headers ? { headers: options.headers } : {}),
+  })
   if (!response.ok || !response.body)
     throw new Error(`G-code download failed with ${response.status}`)
   return parseGcodeStream(

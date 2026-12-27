@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@/services/moonraker/__tests__/mockSocket'
 import { useAvailabilityStore } from '@/stores/availability'
 import { useMoonrakerStore } from '@/stores/moonraker'
+import { usePrintersStore } from '@/stores/printers'
 
 vi.mock('@/services/moonraker', async (importOriginal) => {
   const original = await importOriginal<typeof import('@/services/moonraker')>()
@@ -12,7 +13,8 @@ vi.mock('@/services/moonraker', async (importOriginal) => {
 
 // Imported after the mock so this binding is the mocked one, matching the
 // hoisted `vi.mock` above rather than a second, unmocked module instance.
-const { probeMoonrakerReachable } = await import('@/services/moonraker')
+const { MoonrakerClient, moonrakerAccessToken, probeMoonrakerReachable } =
+  await import('@/services/moonraker')
 const probe = probeMoonrakerReachable as ReturnType<typeof vi.fn>
 
 /**
@@ -288,5 +290,49 @@ describe('resuming after the page comes back', () => {
     await flushPromises()
 
     expect(FakeWebSocket.instances).toHaveLength(1)
+  })
+})
+
+describe('the access token for file requests', () => {
+  function logIn() {
+    const moonraker = useMoonrakerStore()
+    const printers = usePrintersStore()
+    moonraker.connect('voron.local:7125')
+    printers.setRefreshToken(printers.activeEntry!.id, 'refresh')
+    let issued = 0
+    const call = vi
+      .spyOn(MoonrakerClient.prototype, 'call')
+      .mockImplementation(async () => ({ token: `token-${++issued}` }) as never)
+    return { moonraker, call }
+  }
+
+  afterEach(() => vi.restoreAllMocks())
+
+  it('costs nothing where nobody is logged in', () => {
+    const moonraker = useMoonrakerStore()
+    moonraker.connect('voron.local:7125')
+    expect(moonraker.accessToken()).toBeNull()
+    expect(moonrakerAccessToken(moonraker.endpoint)).toBeNull()
+  })
+
+  it('is shared by simultaneous requests and renewed before its hour is up', async () => {
+    vi.useFakeTimers()
+    const { moonraker, call } = logIn()
+    const both = await Promise.all([moonraker.accessToken(), moonraker.accessToken()])
+    expect(both).toEqual(['token-1', 'token-1'])
+
+    vi.setSystemTime(Date.now() + 49 * 60_000)
+    expect(await moonraker.accessToken()).toBe('token-1')
+    vi.setSystemTime(Date.now() + 2 * 60_000)
+    expect(await moonraker.accessToken()).toBe('token-2')
+    expect(call).toHaveBeenCalledTimes(2)
+  })
+
+  it('reaches file requests for this printer only, and tries again after a failure', async () => {
+    const { moonraker, call } = logIn()
+    call.mockRejectedValueOnce(new Error('offline'))
+    expect(await moonrakerAccessToken(moonraker.endpoint)).toBeNull()
+    expect(await moonrakerAccessToken(moonraker.endpoint)).toBe('token-1')
+    expect(moonrakerAccessToken('ws://other.local/websocket')).toBeNull()
   })
 })

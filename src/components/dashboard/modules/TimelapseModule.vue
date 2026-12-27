@@ -17,6 +17,7 @@ import AppIcon from '@/components/AppIcon.vue'
 import AppProgressBar from '@/components/AppProgressBar.vue'
 import AppDashboardModule from '@/components/dashboard/AppDashboardModule.vue'
 import TimelapseQuickSettings from '@/components/dashboard/modules/TimelapseQuickSettings.vue'
+import { useMoonrakerMediaUrl } from '@/composables/useMoonrakerMediaUrl'
 import { configBoolean, useDashboardModule } from '@/dashboard/context'
 import { createDateTimeFormatter } from '@/i18n/formats'
 import { useAvailabilityStore } from '@/stores/availability'
@@ -47,7 +48,9 @@ const showRecording = computed(() => configBoolean(config.value, 'showRecording'
 
 const settings = computed(() => recording.settings)
 const latest = computed(() => timelapse.videos[0] ?? null)
-const latestUrl = computed(() => (latest.value ? timelapse.urlFor(latest.value) : null))
+const { url: latestUrl, renew: renewLatestUrl } = useMoonrakerMediaUrl(() =>
+  latest.value ? timelapse.urlFor(latest.value) : null,
+)
 const latestPoster = computed(() =>
   latest.value ? (timelapse.previewUrlFor(latest.value) ?? undefined) : undefined,
 )
@@ -98,6 +101,7 @@ function chooseMode(mode: TimelapseMode): void {
           :poster="latestPoster"
           :src="latestUrl"
           :aria-label="latest.printName"
+          @error="renewLatestUrl"
         ></video>
         <p v-else class="timelapse-card__empty text-sm text-muted">{{ emptyMessage }}</p>
       </div>

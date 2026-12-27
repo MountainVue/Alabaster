@@ -11,6 +11,8 @@ import PageHeading from '@/components/PageHeading.vue'
 import TimelapseRecordingPanel from '@/components/timelapse/TimelapseRecordingPanel.vue'
 import { useActionGuard } from '@/composables/useActionGuard'
 import { useAvailability } from '@/composables/useAvailability'
+import { useMoonrakerDownload } from '@/composables/useMoonrakerDownload'
+import { useMoonrakerMediaUrl } from '@/composables/useMoonrakerMediaUrl'
 import { createTimeFormatter } from '@/i18n/formats'
 import { useConfirmationsStore } from '@/stores/confirmations'
 import { useTimelapseStore, type TimelapseVideo } from '@/stores/timelapse'
@@ -145,6 +147,8 @@ const selectedFacts = computed(() =>
 const selectedUrl = computed(() =>
   timelapse.selected ? timelapse.urlFor(timelapse.selected) : null,
 )
+const { url: playerUrl, renew: renewPlayerUrl } = useMoonrakerMediaUrl(() => selectedUrl.value)
+const { onDownloadClick } = useMoonrakerDownload()
 
 const deletingVideo = ref<TimelapseVideo | null>(null)
 
@@ -190,6 +194,7 @@ function requestDelete(video: TimelapseVideo): void {
                 class="button button--sm"
                 :href="selectedUrl"
                 :download="timelapse.selected.name"
+                @click="onDownloadClick($event, selectedUrl, timelapse.selected.name)"
               >
                 <AppIcon name="download" class="size-4 shrink-0" aria-hidden="true" />
                 <span>{{ t('timelapse.download') }}</span>
@@ -232,12 +237,13 @@ function requestDelete(video: TimelapseVideo): void {
               frame.
             -->
             <video
-              v-if="selectedUrl"
+              v-if="playerUrl"
               :key="timelapse.selected.path"
               controls
               preload="metadata"
               :poster="timelapse.previewUrlFor(timelapse.selected) ?? undefined"
-              :src="selectedUrl"
+              :src="playerUrl"
+              @error="renewPlayerUrl"
               @loadedmetadata="onMetadata(timelapse.selected.path, $event)"
             ></video>
           </div>
@@ -352,7 +358,12 @@ function requestDelete(video: TimelapseVideo): void {
                       class="button button--quiet button--sm button--block button--start"
                       :href="timelapse.urlFor(video) ?? undefined"
                       :download="video.name"
-                      @click="close()"
+                      @click="
+                        (event) => {
+                          onDownloadClick(event, timelapse.urlFor(video), video.name)
+                          close()
+                        }
+                      "
                     >
                       <AppIcon name="download" class="size-4 shrink-0" aria-hidden="true" />
                       <span>{{ t('timelapse.download') }}</span>

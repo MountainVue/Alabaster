@@ -277,6 +277,28 @@ describe('a farm connection', () => {
     harness.connection.dispose()
   })
 
+  it.each([
+    [true, 'unauthorized'],
+    [false, 'originRefused'],
+  ])('says why Moonraker refused it (login required: %s)', async (loginRequired, expected) => {
+    const harness = createHarness()
+    harness.connection.start()
+    harness.socket().open()
+    await vi.waitFor(() =>
+      expect(requestsFor(harness.socket(), 'server.connection.identify')).toHaveLength(1),
+    )
+    harness.socket().receive({
+      jsonrpc: '2.0',
+      id: requestsFor(harness.socket(), 'server.connection.identify')[0]!.id,
+      error: { code: 401, message: 'Unauthorized' },
+    })
+    await vi.waitFor(() => expect(requestsFor(harness.socket(), 'access.info')).toHaveLength(1))
+    harness.reply('access.info', { login_required: loginRequired, trusted: false })
+
+    await vi.waitFor(() => expect(harness.latest().connection).toBe(expected))
+    harness.connection.dispose()
+  })
+
   it('leaves an unreachable printer reported as offline', async () => {
     const harness = createHarness({ probeReachable: () => Promise.resolve(false) })
     harness.connection.start()

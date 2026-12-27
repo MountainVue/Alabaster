@@ -1251,6 +1251,10 @@ export interface MoonrakerRpcMethods {
     params: undefined
     result: string
   }
+  'access.oneshot_token': {
+    params: undefined
+    result: string
+  }
 }
 
 export interface MoonrakerCallOptions {
@@ -1273,7 +1277,14 @@ export type MoonrakerRpcResult<Method extends MoonrakerRpcMethod> =
   MoonrakerRpcMethods[Method]['result']
 
 export type MoonrakerConnectionPhase =
-  'idle' | 'connecting' | 'identifying' | 'connected' | 'reconnecting' | 'stopped'
+  | 'idle'
+  | 'connecting'
+  | 'identifying'
+  | 'connected'
+  /** Moonraker refused this connection. The socket stays open, which is what a login needs. */
+  | 'refused'
+  | 'reconnecting'
+  | 'stopped'
 
 export interface MoonrakerConnectionStatus {
   phase: MoonrakerConnectionPhase

@@ -43,6 +43,25 @@ describe('auth store', () => {
     expect(rpcCall).not.toHaveBeenCalled()
   })
 
+  it('reads what a login needs from a printer that refused the connection', async () => {
+    const moonraker = useMoonrakerStore()
+    moonraker.connectionPhase = 'refused'
+    const info = {
+      default_source: 'ldap',
+      available_sources: ['moonraker', 'ldap'],
+      login_required: true,
+      trusted: false,
+    }
+    const rpcCall = vi.spyOn(moonraker, 'rpcCall').mockResolvedValue(info as never)
+
+    const auth = useAuthStore()
+    await auth.load()
+
+    expect(auth.info).toEqual(info)
+    expect(auth.currentUser).toBeNull()
+    expect(rpcCall).toHaveBeenCalledTimes(1)
+  })
+
   it('reads authorization info and the current user on demand', async () => {
     const moonraker = useMoonrakerStore()
     vi.spyOn(moonraker, 'rpcCall').mockImplementation((method) => {

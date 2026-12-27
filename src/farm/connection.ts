@@ -12,6 +12,7 @@ import { emptyFarmSnapshot, type FarmPrinterSnapshot } from '@/farm/types'
 import {
   MoonrakerClient,
   moonrakerThumbnailUrl,
+  MoonrakerUntrustedError,
   probeMoonrakerReachable,
   type JsonRpcNotification,
   type JsonRpcParams,
@@ -93,6 +94,8 @@ export class FarmConnection {
   private metadataFilename = ''
   private components: string[] = []
   private probing = false
+  /** Why the last refused connection was refused; the client reports it just before the phase. */
+  private refusal: 'originRefused' | 'unauthorized' = 'originRefused'
   /** Bumped on every connection so a late answer from a previous one is dropped. */
   private generation = 0
 
@@ -138,12 +141,19 @@ export class FarmConnection {
           return
         }
         if (status.phase === 'identifying') return
+        if (status.phase === 'refused') {
+          this.patch({ connection: this.refusal })
+          return
+        }
         if (status.phase === 'idle') {
           this.patch({ connection: 'idle' })
           return
         }
         // `stopped` while running means the socket dropped between attempts.
         this.patch({ connection: this.snapshot.hasConnected ? 'reconnecting' : 'offline' })
+      }),
+      this.client.onError((error) => {
+        this.refusal = error instanceof MoonrakerUntrustedError ? 'originRefused' : 'unauthorized'
       }),
       this.client.onServerInfo((info) => this.applyServerInfo(info)),
       this.client.onKlipperMessage((message) => this.patch({ klipperMessage: message })),

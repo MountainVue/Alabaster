@@ -494,6 +494,53 @@ describe('MoonrakerClient', () => {
     })
   })
 
+  describe('logging in on a refused connection', () => {
+    async function refuse() {
+      vi.useFakeTimers()
+      const { factory, sockets } = createMockSocketFactory()
+      const client = createClient(factory)
+      client.start()
+      const socket = sockets[0]!
+      socket.open()
+      await flushPromises()
+      socket.receive({
+        jsonrpc: '2.0',
+        id: sentRequest(socket, 'server.connection.identify').id,
+        error: { code: 401, message: 'Unauthorized' },
+      })
+      await flushPromises()
+      socket.receive({
+        jsonrpc: '2.0',
+        id: sentRequest(socket, 'access.info').id,
+        result: { login_required: true, trusted: false },
+      })
+      await flushPromises()
+      return { client, socket, sockets }
+    }
+
+    it('keeps the socket open instead of retrying, so the login has one', async () => {
+      const { client, socket, sockets } = await refuse()
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(client.connectionPhase).toBe('refused')
+      expect(client.isConnected).toBe(false)
+      expect(sockets).toHaveLength(1)
+
+      const login = client.call('access.login', { username: 'alice', password: 'test-only' })
+      const { id } = sentRequest(socket, 'access.login')
+      socket.receive({ jsonrpc: '2.0', id, result: { username: 'alice' } })
+      await expect(login).resolves.toMatchObject({ username: 'alice' })
+      client.stop()
+    })
+
+    it('connects again when Moonraker closes it, as a restart does', async () => {
+      const { client, socket, sockets } = await refuse()
+      socket.close()
+      await vi.advanceTimersByTimeAsync(1_000)
+      expect(sockets).toHaveLength(2)
+      client.stop()
+    })
+  })
+
   describe('refreshIdentity', () => {
     it('awaits the hook and carries its access token into identify', async () => {
       const refreshIdentity = vi.fn(async (call: Parameters<MoonrakerIdentityRefresher>[0]) => {
@@ -539,6 +586,34 @@ describe('MoonrakerClient', () => {
       expect(sentRequest(socket, 'server.connection.identify').params).not.toHaveProperty(
         'access_token',
       )
+    })
+
+    it('does not carry a token over to a connection that has none', async () => {
+      const refreshIdentity = vi
+        .fn<MoonrakerIdentityRefresher>()
+        .mockResolvedValueOnce({ accessToken: 'first-printer' })
+        .mockResolvedValue({})
+      const { factory, sockets } = createMockSocketFactory()
+      const client = createClient(factory, refreshIdentity)
+
+      client.start()
+      sockets[0]!.open()
+      await flushPromises()
+      await flushPromises()
+      expect(sentRequest(sockets[0]!, 'server.connection.identify').params).toMatchObject({
+        access_token: 'first-printer',
+      })
+
+      client.setEndpoint('ws://second.local/websocket')
+      client.start()
+      const second = sockets.at(-1)!
+      second.open()
+      await flushPromises()
+      await flushPromises()
+      expect(sentRequest(second, 'server.connection.identify').params).not.toHaveProperty(
+        'access_token',
+      )
+      client.stop()
     })
 
     it('treats a rejecting hook like any other identify failure and reconnects', async () => {

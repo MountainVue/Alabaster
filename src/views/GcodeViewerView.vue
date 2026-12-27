@@ -79,7 +79,11 @@ import {
   type GcodeColorMode,
   type ParsedGcodeSummary,
 } from '@/features/gcode/types'
-import { moonrakerGcodeFileUrl, type MoonrakerGcodeMetadata } from '@/services/moonraker'
+import {
+  moonrakerAccessHeaders,
+  moonrakerGcodeFileUrl,
+  type MoonrakerGcodeMetadata,
+} from '@/services/moonraker'
 import { useAvailabilityStore } from '@/stores/availability'
 import { useConfirmationsStore } from '@/stores/confirmations'
 import { useMoonrakerStore } from '@/stores/moonraker'
@@ -1234,9 +1238,10 @@ function loadRemoteFile(path: string): void {
     name: path,
     source: 'moonraker',
     size,
-    load: (signal, onProgress) =>
+    load: async (signal, onProgress) =>
       fetchAndParseGcode(url, {
         signal,
+        headers: moonrakerAccessHeaders(await moonraker.accessToken()),
         onProgress,
         // Moonraker sends no Content-Length, so the file listing's size is
         // what gives the progress bar a denominator.

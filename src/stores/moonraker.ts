@@ -9,6 +9,7 @@ import {
   MoonrakerUntrustedError,
   normalizeMoonrakerWebSocketUrl,
   probeMoonrakerReachable,
+  provideMoonrakerAccessToken,
   type JsonRpcParams,
   type MoonrakerCallOptions,
   type MoonrakerConnectionPhase,
@@ -26,6 +27,9 @@ import { useServerWarningsStore } from '@/stores/serverWarnings'
 import { isRecord } from '@/utils/records'
 
 const availabilitySubscriptionKey = 'alabaster.availability'
+
+/** Moonraker's access tokens last an hour; one is replaced before it can expire in use. */
+const accessTokenLifetimeMs = 50 * 60 * 1000
 
 export type ConnectionErrorKind =
   | 'none'
@@ -75,6 +79,43 @@ export const useMoonrakerStore = defineStore('moonraker', () => {
   let probingReachability = false
 
   const isConnected = computed(() => connectionPhase.value === 'connected')
+  /** Whether this browser is logged in to the printer in front. */
+  const hasSession = computed(() => Boolean(printers.activeEntry?.refreshToken))
+
+  let access: { refreshToken: string; token: string; obtainedAt: number } | null = null
+  let renewal: { refreshToken: string; token: Promise<string | null> } | null = null
+
+  /**
+   * A token for one HTTP request, or null where nobody is logged in. The
+   * socket stays authenticated for as long as it is open, which can be days,
+   * while the token it was opened with is dead after an hour, so it is renewed
+   * here when a request needs it.
+   */
+  function accessToken(): Promise<string | null> | null {
+    const refreshToken = printers.activeEntry?.refreshToken
+    if (!refreshToken) return null
+    if (access?.refreshToken === refreshToken) {
+      const age = Date.now() - access.obtainedAt
+      if (age >= 0 && age < accessTokenLifetimeMs) return Promise.resolve(access.token)
+    }
+    if (renewal?.refreshToken === refreshToken) return renewal.token
+
+    const token: Promise<string | null> = rpcCall('access.refresh_jwt', {
+      refresh_token: refreshToken,
+    })
+      .then((result) => {
+        access = { refreshToken, token: result.token, obtainedAt: Date.now() }
+        return result.token
+      })
+      .catch(() => null)
+      .finally(() => {
+        if (renewal?.token === token) renewal = null
+      })
+    renewal = { refreshToken, token }
+    return token
+  }
+  /** Moonraker answers, but accepts nothing except a login until it trusts this browser. */
+  const isRefused = computed(() => connectionPhase.value === 'refused')
   const isPending = computed(() =>
     ['connecting', 'identifying', 'reconnecting'].includes(connectionPhase.value),
   )
@@ -152,6 +193,7 @@ export const useMoonrakerStore = defineStore('moonraker', () => {
           const result = await call<{ token: string }>('access.refresh_jwt', {
             refresh_token: refreshToken,
           })
+          access = { refreshToken, token: result.token, obtainedAt: Date.now() }
           return { accessToken: result.token }
         } catch {
           // The refresh token is no longer valid — a logout elsewhere, an
@@ -166,6 +208,9 @@ export const useMoonrakerStore = defineStore('moonraker', () => {
     })
 
     disposers.push(
+      provideMoonrakerAccessToken((websocketEndpoint) =>
+        websocketEndpoint === endpoint.value ? accessToken() : null,
+      ),
       moonraker.onConnectionStatus((status) => {
         connectionPhase.value = status.phase
         reconnectAttempt.value = status.attempt
@@ -175,7 +220,7 @@ export const useMoonrakerStore = defineStore('moonraker', () => {
         } else if (status.phase === 'reconnecting') {
           if (availability.hasReachedMoonraker) availability.moonrakerConnectionLost()
           else availability.moonrakerConnectionFailed()
-        } else if (status.phase === 'stopped') {
+        } else if (status.phase === 'stopped' || status.phase === 'refused') {
           availability.moonrakerDisconnected()
         }
       }),
@@ -411,7 +456,10 @@ export const useMoonrakerStore = defineStore('moonraker', () => {
     reconnectAttempt,
     lastError,
     isConnected,
+    isRefused,
     isPending,
+    hasSession,
+    accessToken,
     onPrinterChange,
     start,
     connect,

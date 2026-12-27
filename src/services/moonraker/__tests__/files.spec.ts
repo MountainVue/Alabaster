@@ -1,9 +1,11 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
+  fetchMoonrakerFileRange,
   fetchMoonrakerTextFile,
   gcodeDisplayName,
   normalizeMoonrakerRelativePath,
+  provideMoonrakerAccessToken,
   uploadMoonrakerFile,
   validMoonrakerFilename,
 } from '@/services/moonraker'
@@ -22,6 +24,7 @@ function installFakeXhr() {
     responseType = ''
     sent: FormData | null = null
     aborted = false
+    readonly headers: Record<string, string> = {}
     private readonly listeners = new Map<string, ((event: unknown) => void)[]>()
     readonly upload = {
       listeners: new Map<string, ((event: unknown) => void)[]>(),
@@ -36,6 +39,10 @@ function installFakeXhr() {
     }
 
     open(): void {}
+
+    setRequestHeader(name: string, value: string): void {
+      this.headers[name] = value
+    }
 
     send(body: FormData): void {
       this.sent = body
@@ -194,5 +201,51 @@ describe('Moonraker machine files', () => {
     expect(form.get('root')).toBe('config')
     expect(form.get('path')).toBe('hardware')
     expect((form.get('file') as File).name).toBe('bed.cfg')
+  })
+
+  describe('on a printer someone is logged in to', () => {
+    let stop: () => void
+    beforeEach(() => {
+      stop = provideMoonrakerAccessToken((endpoint) =>
+        endpoint === 'ws://printer.local/websocket' ? Promise.resolve('jwt') : null,
+      )
+    })
+    afterEach(() => stop())
+
+    it('sends the token with downloads, ranges and uploads', async () => {
+      const fetcher = vi.fn<typeof fetch>().mockImplementation(async () => new Response('{}'))
+      const endpoint = 'ws://printer.local/websocket'
+      await fetchMoonrakerTextFile('config', 'printer.cfg', endpoint, fetcher)
+      await fetchMoonrakerFileRange('logs', 'klippy.log', endpoint, 0, 10, fetcher)
+      await uploadMoonrakerFile('config', '', new Blob(['x']), 'a.cfg', endpoint, { fetcher })
+      const headers = fetcher.mock.calls.map(([, init]) => init?.headers)
+      expect(headers).toEqual([
+        { 'X-Access-Token': 'jwt' },
+        { Range: 'bytes=0-9', 'X-Access-Token': 'jwt' },
+        { 'X-Access-Token': 'jwt' },
+      ])
+    })
+
+    it('sends it with an upload that reports progress', async () => {
+      const instances = installFakeXhr()
+      const pending = uploadMoonrakerFile(
+        'gcodes',
+        '',
+        new Blob(['G1']),
+        'vase.gcode',
+        'ws://printer.local/websocket',
+        { onProgress: () => {} },
+      )
+      await vi.waitFor(() => expect(instances).toHaveLength(1))
+      expect(instances[0]!.headers).toEqual({ 'X-Access-Token': 'jwt' })
+      instances[0]!.emit('load')
+      await pending
+    })
+
+    it('never sends it to another printer', async () => {
+      const fetcher = vi.fn<typeof fetch>().mockImplementation(async () => new Response(''))
+      await fetchMoonrakerTextFile('config', 'a.cfg', 'ws://other.local/websocket', fetcher)
+      expect(fetcher.mock.calls[0]?.[1]?.headers).toEqual({})
+    })
   })
 })

@@ -77,10 +77,14 @@ export const useAuthStore = defineStore('auth', () => {
    * them, so there is no "on demand" moment to defer this to.
    */
   async function load(): Promise<void> {
-    if (!moonraker.isConnected) return
+    if (!moonraker.isConnected && !moonraker.isRefused) return
     isLoading.value = true
     try {
       info.value = await moonraker.rpcCall('access.info')
+      if (moonraker.isRefused) {
+        currentUser.value = null
+        return
+      }
       const user = await moonraker.rpcCall('access.get_user')
       // A trusted connection has a "current user" too — Moonraker's own
       // reserved `_TRUSTED_USER_`/`_API_KEY_USER_` sentinels, verified live
@@ -243,9 +247,9 @@ export const useAuthStore = defineStore('auth', () => {
     // `login_required: false` and no current user, which is the common case
     // this costs one cheap round trip on.
     stopConnectionWatch = watch(
-      () => moonraker.isConnected,
-      (connected) => {
-        if (connected) void load()
+      () => moonraker.isConnected || moonraker.isRefused,
+      (answering) => {
+        if (answering) void load()
       },
       { immediate: true },
     )

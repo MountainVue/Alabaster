@@ -290,6 +290,8 @@ export class MoonrakerClient {
           this.transport.call(method, params),
         )
         if (!this.isCurrentConnection(generation)) return
+        // The last token may belong to another printer, or to a session since logged out.
+        delete this.identity.accessToken
         Object.assign(this.identity, patch)
       }
 
@@ -300,7 +302,13 @@ export class MoonrakerClient {
           this.identityParams(),
         )
       } catch (error) {
-        throw await this.explainRefusal(error)
+        const refusal = await this.explainRefusal(error)
+        if (!refusal) throw error
+        if (!this.isCurrentConnection(generation)) return
+        this.reconnectAttempt = 0
+        this.emitError(refusal)
+        this.setConnectionStatus('refused', 0)
+        return
       }
       if (!this.isCurrentConnection(generation)) return
 
@@ -322,18 +330,22 @@ export class MoonrakerClient {
   /**
    * Moonraker refuses an untrusted address and a missing login with the same
    * "Unauthorized". `access.info` answers without authentication and says
-   * whether this printer requires a login at all, so it is asked while the
-   * refused socket is still open.
+   * whether this printer requires a login at all. Null when this was not a
+   * refusal, or Moonraker could not say.
+   *
+   * A refused socket is kept rather than retried: `access.login` runs on it,
+   * and retrying cannot succeed until someone logs in or Moonraker's
+   * configuration changes, which restarts it and closes the socket.
    */
-  private async explainRefusal(error: unknown): Promise<unknown> {
-    if (!(error instanceof MoonrakerRpcError) || !/unauthorized/i.test(error.message)) return error
+  private async explainRefusal(error: unknown): Promise<Error | null> {
+    if (!(error instanceof MoonrakerRpcError) || !/unauthorized/i.test(error.message)) return null
     try {
       const info = await this.transport.call<Partial<MoonrakerAuthInfo>>('access.info', undefined, {
         timeoutMs: refusalExplanationTimeoutMs,
       })
       return info.login_required === false ? new MoonrakerUntrustedError() : error
     } catch {
-      return error
+      return null
     }
   }
 

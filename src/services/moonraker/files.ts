@@ -1,3 +1,4 @@
+import { moonrakerAccessHeaders, moonrakerAccessToken } from '@/services/moonraker/credentials'
 import { MoonrakerEndpointError } from '@/services/moonraker/errors'
 import { moonrakerHttpBaseUrl } from '@/services/moonraker/url'
 import type { MoonrakerFileRoot, MoonrakerGcodeThumbnail } from '@/services/moonraker/types'
@@ -99,7 +100,10 @@ async function fetchMoonrakerFile(
   fetcher: typeof fetch,
 ): Promise<Response> {
   const endpoint = moonrakerFileRequestUrl(root, path, websocketEndpoint)
-  const response = await fetcher(endpoint, { cache: 'no-store' })
+  const response = await fetcher(endpoint, {
+    cache: 'no-store',
+    headers: moonrakerAccessHeaders(await moonrakerAccessToken(websocketEndpoint)),
+  })
   if (!response.ok) throw new Error(`Moonraker file download failed with ${response.status}`)
   return response
 }
@@ -126,7 +130,11 @@ export async function fetchMoonrakerFileRange(
 ): Promise<Uint8Array | null> {
   const endpoint = moonrakerFileRequestUrl(root, path, websocketEndpoint)
   const range = end === undefined ? `bytes=${start}-` : `bytes=${start}-${end - 1}`
-  const response = await fetcher(endpoint, { cache: 'no-store', headers: { Range: range } })
+  const token = await moonrakerAccessToken(websocketEndpoint)
+  const response = await fetcher(endpoint, {
+    cache: 'no-store',
+    headers: { Range: range, ...moonrakerAccessHeaders(token) },
+  })
   if (response.status === 416) return null
   if (!response.ok) throw new Error(`Moonraker file download failed with ${response.status}`)
   const bytes = new Uint8Array(await response.arrayBuffer())
@@ -198,12 +206,15 @@ export async function uploadMoonrakerFile(
   form.append('path', normalizedDirectory)
   const endpoint = moonrakerHttpBaseUrl(websocketEndpoint)
   endpoint.pathname = '/server/files/upload'
+  const pendingToken = moonrakerAccessToken(websocketEndpoint)
+  const headers = moonrakerAccessHeaders(pendingToken && (await pendingToken))
   if (options.onProgress) {
-    return uploadWithProgress(endpoint, form, options.onProgress, options.signal)
+    return uploadWithProgress(endpoint, form, headers, options.onProgress, options.signal)
   }
   const fetcher = options.fetcher ?? fetch
   const response = await fetcher(endpoint, {
     method: 'POST',
+    headers,
     body: form,
     signal: options.signal ?? null,
   })
@@ -222,6 +233,7 @@ function uploadAbortError(): Error {
 function uploadWithProgress(
   endpoint: URL,
   form: FormData,
+  headers: Record<string, string>,
   onProgress: (fraction: number | null) => void,
   signal: AbortSignal | undefined,
 ): Promise<MoonrakerUploadResult> {
@@ -233,6 +245,7 @@ function uploadWithProgress(
     const request = new XMLHttpRequest()
     request.open('POST', endpoint.toString())
     request.responseType = 'json'
+    for (const [name, value] of Object.entries(headers)) request.setRequestHeader(name, value)
 
     /*
      * `lengthComputable` is false for a body the browser has not sized yet.

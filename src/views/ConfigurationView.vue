@@ -30,6 +30,8 @@ import { useEditorIndent } from '@/composables/useEditorIndent'
 import { useKlippyLogRuns } from '@/composables/useKlippyLog'
 import { useMachineFilePins } from '@/composables/useMachineFilePins'
 import { useMachineFilesSettings } from '@/composables/useMachineFilesSettings'
+import { useMoonrakerDownload } from '@/composables/useMoonrakerDownload'
+import { useMoonrakerMediaUrl } from '@/composables/useMoonrakerMediaUrl'
 import {
   explorerTreeKeyAction,
   flattenExplorerTree,
@@ -978,19 +980,13 @@ function validateRename(value: string): string | undefined {
   return undefined
 }
 
+const { download } = useMoonrakerDownload()
+const { url: imageUrl } = useMoonrakerMediaUrl(() => machineFiles.currentImageUrl)
+
 function downloadEntry(entry: MachineFileEntry): void {
   closeContextMenu()
   const url = machineFiles.downloadUrlFor(entry)
-  if (!url) return
-  // An anchor click keeps the browser's own download handling, including the
-  // filename, rather than navigating the application away from the route.
-  const link = document.createElement('a')
-  link.href = url
-  link.download = entry.name
-  link.rel = 'noopener'
-  document.body.appendChild(link)
-  link.click()
-  link.remove()
+  if (url) void download(url, entry.name)
 }
 
 function exportConfiguration(scope: ConfigExportScope): void {
@@ -2275,7 +2271,7 @@ onBeforeUnmount(() => {
               />
               <ImageViewer
                 v-else-if="isCurrentFileImage && machineFiles.currentImageUrl"
-                :src="machineFiles.currentImageUrl"
+                :src="imageUrl ?? ''"
                 :alt="t('configuration.editor.imageAlt', { name: machineFiles.currentFile.name })"
               />
               <HtmlFileViewer

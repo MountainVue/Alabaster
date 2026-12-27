@@ -1,4 +1,5 @@
 export * from '@/services/moonraker/client'
+export * from '@/services/moonraker/credentials'
 export * from '@/services/moonraker/errors'
 export * from '@/services/moonraker/fileChanges'
 export * from '@/services/moonraker/files'
