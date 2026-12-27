@@ -38,6 +38,18 @@ export class MoonrakerRpcError extends Error {
   }
 }
 
+/**
+ * Moonraker answered but refused this connection, on a printer where logging in
+ * is not what is missing: it trusts neither the address the page was opened at
+ * nor, possibly, the device or proxy the request came from.
+ */
+export class MoonrakerUntrustedError extends Error {
+  constructor(message = 'Moonraker does not trust this connection') {
+    super(message)
+    this.name = 'MoonrakerUntrustedError'
+  }
+}
+
 export class MoonrakerProtocolError extends Error {
   readonly payload?: unknown
 

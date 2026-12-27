@@ -47,7 +47,7 @@ import {
   type DateFormatMode,
   type TimeFormatMode,
 } from '@/i18n/formats'
-import type { MoonrakerUserInfo } from '@/services/moonraker'
+import { moonrakerTrustedAddressEntry, type MoonrakerUserInfo } from '@/services/moonraker'
 import {
   applySettingsBundle,
   collectSettingsBundle,
@@ -235,10 +235,13 @@ function showCategory(id: Exclude<SettingsCategory, 'all'>): boolean {
   return activeCategory.value === 'all' || activeCategory.value === id
 }
 
+const trustedAddressEntry = moonrakerTrustedAddressEntry(window.location.href)
+
 const connectionErrorKey = computed(() => {
   const keyByError: Record<Exclude<ConnectionErrorKind, 'none'>, string> = {
     invalidEndpoint: 'connection.errors.invalidEndpoint',
     unauthorized: 'connection.errors.unauthorized',
+    untrusted: 'connection.errors.untrusted',
     connectionFailed: 'connection.errors.connectionFailed',
     originRefused: 'connection.errors.originRefused',
     requestFailed: 'connection.errors.requestFailed',
@@ -870,10 +873,10 @@ const lastSyncedDisplay = computed(() => {
                 <p
                   v-if="connectionErrorKey"
                   id="connection-error"
-                  class="mt-3 rounded-md border border-danger bg-danger-soft px-4 py-3 text-sm font-weight-base text-danger-text"
+                  class="selectable mt-3 rounded-md border border-danger bg-danger-soft px-4 py-3 text-sm font-weight-base text-danger-text"
                   role="alert"
                 >
-                  {{ t(connectionErrorKey) }}
+                  {{ t(connectionErrorKey, { entry: trustedAddressEntry }) }}
                 </p>
               </Transition>
 

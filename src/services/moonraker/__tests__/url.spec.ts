@@ -6,6 +6,7 @@ import {
   moonrakerFileUrl,
   moonrakerHttpBaseUrl,
   moonrakerThumbnailUrl,
+  moonrakerTrustedAddressEntry,
   MoonrakerEndpointError,
   normalizeMoonrakerWebSocketUrl,
 } from '@/services/moonraker'
@@ -80,5 +81,15 @@ describe('Moonraker WebSocket URL normalization', () => {
     expect(() =>
       moonrakerThumbnailUrl('parts/cube.gcode', '../escape.png', 'ws://printer.local/websocket'),
     ).toThrow(MoonrakerEndpointError)
+  })
+})
+
+describe('the cors_domains entry for a page address', () => {
+  it.each([
+    ['http://voron.lan:8090/#/settings', '*://voron.lan:8090'],
+    ['http://voron.lan/', '*://voron.lan'],
+    ['https://printer.example.com/#/', '*://printer.example.com'],
+  ])('covers %s with %s', (page, entry) => {
+    expect(moonrakerTrustedAddressEntry(page)).toBe(entry)
   })
 })

@@ -49,6 +49,16 @@ export function defaultMoonrakerWebSocketUrl(locationUrl: string): string {
   return normalizeMoonrakerWebSocketUrl('', locationUrl)
 }
 
+/**
+ * The `cors_domains` entry that makes Moonraker trust the address a page was
+ * opened at. The scheme is a wildcard because Moonraker behind a proxy sees
+ * `http` whatever the browser used. The port is part of the entry because
+ * Moonraker matches the whole address: `*.lan` does not cover `voron.lan:8090`.
+ */
+export function moonrakerTrustedAddressEntry(pageUrl: string): string {
+  return `*://${new URL(pageUrl).host}`
+}
+
 export function moonrakerHttpBaseUrl(websocketEndpoint: string): URL {
   const endpoint = new URL(websocketEndpoint)
   endpoint.protocol = endpoint.protocol === 'wss:' ? 'https:' : 'http:'

@@ -549,6 +549,7 @@ want_config=1
 want_include=1
 want_nginx=1
 want_update_manager=1
+want_address=1
 
 config_dir=''
 printer_cfg=''
@@ -596,6 +597,8 @@ replace_link=0
 do_include=0
 do_nginx=0
 do_updates=0
+do_address=0
+conf_backed_up=0
 changed_klipper=0
 changed_moonraker=0
 banner_shown=0
@@ -717,6 +720,7 @@ Alabaster installer
   --no-include            Do not offer to add the include to printer.cfg
   --no-nginx              Do not offer to configure nginx
   --no-update-manager     Do not offer to add update entries to moonraker.conf
+  --no-address            Do not offer to make Moonraker trust the site's address
   --uninstall             Remove Alabaster and what this installer added
   --plain                 Print one line per step, without panels or colour
   --dry-run               Print what would happen and change nothing
@@ -746,6 +750,7 @@ while [ $# -gt 0 ]; do
         --no-include) want_include=0; shift ;;
         --no-nginx) want_nginx=0; shift ;;
         --no-update-manager) want_update_manager=0; shift ;;
+        --no-address) want_address=0; shift ;;
         --plain) shift ;;
         --uninstall) mode=uninstall; shift ;;
         --dry-run) dry_run=1; shift ;;
@@ -1661,7 +1666,7 @@ follow_this_repository() {
 # and not already present, so re-running after adding the app with --no-config
 # and the macro pack later does not duplicate the first block.
 add_update_manager() {
-    local have_alabaster=0 have_config=0 config_cloned=0 backed_up=0
+    local have_alabaster=0 have_config=0 config_cloned=0
 
     step 'Updates through Moonraker'
 
@@ -1669,8 +1674,7 @@ add_update_manager() {
         if [ "$dry_run" -eq 1 ]; then
             printf '%s(dry run)%s would follow %s instead of %s\n' "$C_DIM" "$C_OFF" "$REPO" "$former_repo"
         else
-            cp "$moonraker_conf" "${moonraker_conf}.alabaster-backup"
-            backed_up=1
+            backup_moonraker_conf
             follow_this_repository
         fi
     fi
@@ -1690,7 +1694,7 @@ add_update_manager() {
         return 0
     fi
 
-    [ "$backed_up" -eq 1 ] || cp "$moonraker_conf" "${moonraker_conf}.alabaster-backup"
+    backup_moonraker_conf
 
     if [ "$have_alabaster" -eq 0 ]; then
         {
@@ -1724,6 +1728,121 @@ add_update_manager() {
 }
 
 # --------------------------------------------------------------------------
+# The addresses Moonraker trusts
+# --------------------------------------------------------------------------
+
+# Moonraker checks the address a page was opened at, port included. The
+# `*.local` and `*.lan` entries most configs have therefore cover a site on
+# port 80 and not this one.
+# A browser leaves port 80 out of the address, so an entry for it does too.
+port_suffix() { [ "$1" = 80 ] || printf ':%s' "$1"; }
+address_entries() {
+    local suffix
+    suffix="$(port_suffix "$1")"
+    printf '%s\n' "*://*.local${suffix}" "*://*.lan${suffix}"
+}
+
+has_authorization() { [ -n "$moonraker_conf" ] && grep -qE '^\[authorization\]' "$moonraker_conf"; }
+
+cors_domains() {
+    awk '
+        function emit() {
+            sub(/[[:space:]]+[#;].*$/, "")
+            gsub(/^[[:space:]]+|[[:space:]]+$/, "")
+            if ($0 != "") print
+        }
+        /^\[/ { inside = ($0 ~ /^\[authorization\]/); listing = 0; next }
+        !inside || /^[[:space:]]*([#;]|$)/ { next }
+        /^cors_domains[[:space:]]*[:=]/ { listing = 1; sub(/^[^:=]*[:=]/, ""); emit(); next }
+        /^[^[:space:]]/ { listing = 0; next }
+        listing { emit() }
+    ' "$moonraker_conf"
+}
+
+# The entries that would add something. A bash pattern reads `*` the way
+# Moonraker does, so an entry the owner wrote counts when it already matches.
+missing_addresses() {
+    has_authorization || return 0
+    local entry address pattern covered
+    while IFS= read -r entry; do
+        address="http://${host_name,,}${entry#\*://\*}"
+        covered=0
+        while IFS= read -r pattern; do
+            # shellcheck disable=SC2053
+            [[ "$address" == $pattern ]] && covered=1
+        done < <(cors_domains)
+        [ "$covered" -eq 1 ] || printf '%s\n' "$entry"
+    done < <(address_entries "$port")
+}
+
+# The entries this installer wrote for a port, as they stand in the file.
+own_addresses() {
+    has_authorization || return 0
+    cors_domains | grep -Fxf <(address_entries "$1") || true
+}
+
+# Written back through the file rather than moved over it, so a moonraker.conf
+# that is a link stays one and keeps its permissions.
+rewrite_moonraker_conf() {
+    cat "${moonraker_conf}.tmp" > "$moonraker_conf"
+    rm -f "${moonraker_conf}.tmp"
+    changed_moonraker=1
+}
+
+backup_moonraker_conf() {
+    [ "$conf_backed_up" -eq 1 ] || cp "$moonraker_conf" "${moonraker_conf}.alabaster-backup"
+    conf_backed_up=1
+}
+
+add_addresses() {
+    local entries has_option=0
+    step 'Trusted addresses'
+    entries="$(missing_addresses)"
+    if [ "$dry_run" -eq 1 ]; then
+        did "(dry run) would add $(printf '%s' "$entries" | paste -sd ' ' -) to cors_domains"
+        return 0
+    fi
+    backup_moonraker_conf
+    awk '/^\[/ { inside = ($0 ~ /^\[authorization\]/) } inside && /^cors_domains[[:space:]]*[:=]/ { found = 1 } END { exit !found }' \
+        "$moonraker_conf" && has_option=1
+    ENTRIES="$entries" awk -v has_option="$has_option" '
+        function add(   i, n, list) {
+            n = split(ENVIRON["ENTRIES"], list, "\n")
+            for (i = 1; i <= n; i++) print "    " list[i]
+            added = 1
+        }
+        { print }
+        /^\[/ { inside = ($0 ~ /^\[authorization\]/) }
+        added || !inside { next }
+        has_option && /^cors_domains[[:space:]]*[:=]/ { add() }
+        !has_option && /^\[authorization\]/ { print "cors_domains:"; add() }
+    ' "$moonraker_conf" > "${moonraker_conf}.tmp"
+    rewrite_moonraker_conf
+    did "Moonraker trusts .local and .lan addresses on port ${port}"
+}
+
+# Drops this installer's entries for one port, or moves them to another.
+# usage: change_own_addresses <port> [new port]
+change_own_addresses() {
+    local moving=0
+    [ $# -gt 1 ] && moving=1
+    awk -v moving="$moving" -v old="$(port_suffix "$1")" -v new="$(port_suffix "${2:-80}")" '
+        /^\[/ { inside = ($0 ~ /^\[authorization\]/) }
+        {
+            entry = $0
+            gsub(/^[[:space:]]+|[[:space:]]+$/, "", entry)
+            if (inside && (entry == "*://*.local" old || entry == "*://*.lan" old)) {
+                if (!moving) next
+                match($0, /^[[:space:]]*/)
+                $0 = substr($0, 1, RLENGTH) substr(entry, 1, length(entry) - length(old)) new
+            }
+            print
+        }
+    ' "$moonraker_conf" > "${moonraker_conf}.tmp"
+    rewrite_moonraker_conf
+}
+
+# --------------------------------------------------------------------------
 # The plan
 # --------------------------------------------------------------------------
 
@@ -1732,6 +1851,8 @@ include_available() { [ "$want_include" -eq 1 ] && [ -n "$printer_cfg" ] && [ "$
 nginx_available() { [ "$want_nginx" -eq 1 ] && [ "$nginx_present" -eq 1 ] && [ -f "${work}/contents/deploy/nginx/alabaster.conf" ]; }
 updates_done() { ! follows_former && [ "$um_app" -eq 1 ] && { [ "$um_pack" -eq 1 ] || { [ ! -d "${config_repo_path}/.git" ] && [ "$do_pack" -eq 0 ]; }; }; }
 updates_available() { [ "$want_update_manager" -eq 1 ] && [ -n "$moonraker_conf" ] && ! updates_done; }
+site_planned() { [ "$do_nginx" -eq 1 ] || [ "$nginx_site_exists" -eq 1 ]; }
+address_available() { [ "$want_address" -eq 1 ] && site_planned && [ -n "$(missing_addresses)" ]; }
 
 # Each step's default is the answer the old one-question-at-a-time installer
 # gave under --yes: anything that would replace something already there
@@ -1745,6 +1866,8 @@ plan_defaults() {
     if nginx_available && [ "$nginx_site_exists" -eq 0 ]; then do_nginx=1; fi
     do_updates=0
     if updates_available; then do_updates=1; fi
+    # Decided even where nothing is missing yet: P can change the port.
+    do_address=$want_address
 }
 
 # The same decisions, asked one line at a time, for plain output and for
@@ -1781,6 +1904,11 @@ plan_plain() {
         ask "Follow ${REPO} instead?" y && do_updates=1 || do_updates=0
     elif updates_available; then
         ask 'Let Moonraker manage updates for Alabaster and its macro pack?' y && do_updates=1 || do_updates=0
+    fi
+
+    if address_available; then
+        say "Moonraker refuses pages opened at an address it does not trust, such as ${host_name,,}.lan$(port_suffix "$port")."
+        ask "Trust .local and .lan addresses on port ${port}, in ${moonraker_conf}?" y && do_address=1 || do_address=0
     fi
 }
 
@@ -1897,13 +2025,29 @@ draw_plan() {
         fi
     fi
 
+    if [ "$want_address" -eq 0 ]; then
+        ui_plan_row '' na 'Trusted addresses' 'turned off by --no-address'
+    elif [ -z "$moonraker_conf" ]; then
+        ui_plan_row '' na 'Trusted addresses' 'no moonraker.conf found'
+    elif ! has_authorization; then
+        ui_plan_row '' na 'Trusted addresses' 'no [authorization] in moonraker.conf'
+    elif ! site_planned; then
+        ui_plan_row '' na 'Trusted addresses' 'needs the nginx site'
+    elif ! address_available; then
+        ui_plan_row '' present 'Trusted addresses' "port ${port} is already trusted"
+    elif [ "$do_address" -eq 1 ]; then
+        ui_plan_row 6 on 'Trusted addresses' "let Moonraker trust .local and .lan on ${port}"
+    else
+        ui_plan_row 6 off 'Trusted addresses' 'not added'
+    fi
+
     ui_box_blank
     if [ "$static" -eq 1 ]; then
         ui_box_bottom
     else
         local go=install
         [ "$dry_run" -eq 1 ] && go='dry run'
-        ui_box_bottom "$(ui_key 2-5 toggle)  $(ui_key P port)  $(ui_key Enter "$go")  $(ui_key Esc back)"
+        ui_box_bottom "$(ui_key 2-6 toggle)  $(ui_key P port)  $(ui_key Enter "$go")  $(ui_key Esc back)"
     fi
 }
 
@@ -1919,6 +2063,7 @@ toggle() {
         3) [ "$do_pack" -eq 1 ] && include_available && do_include=$((1 - do_include)) ;;
         4) nginx_available && do_nginx=$((1 - do_nginx)) ;;
         5) updates_available && do_updates=$((1 - do_updates)) ;;
+        6) address_available && do_address=$((1 - do_address)) ;;
         p | P) nginx_available && return 2 ;;
     esac
     return 0
@@ -1974,13 +2119,13 @@ need_sudo() {
 decide() {
     plan_defaults
     if [ "$UI_MODE" = plain ]; then
-        do_pack=0 do_include=0 do_nginx=0 do_updates=0
+        do_pack=0 do_include=0 do_nginx=0 do_updates=0 do_address=0
         plan_plain
     else
         # Without --yes the old installer skipped every optional step when it
         # could not ask, so this keeps doing so.
         if [ "$assume_yes" -eq 0 ]; then
-            do_pack=0 do_include=0 do_nginx=0 do_updates=0
+            do_pack=0 do_include=0 do_nginx=0 do_updates=0 do_address=0
             warn 'Not running interactively and --yes was not given; installing the app only.'
         fi
         printf '\n'
@@ -2167,6 +2312,15 @@ execute() {
         skipped 'update manager not added'
     fi
 
+    if ! address_available; then
+        add_row 'Addresses' skip 'nothing to add'
+    elif [ "$do_address" -eq 1 ]; then
+        add_row 'Addresses' todo '' 'add_addresses'
+    else
+        add_row 'Addresses' skip 'not chosen'
+        skipped "Moonraker not told to trust .local and .lan addresses on port ${port}"
+    fi
+
     run_rows
     local entry
     for entry in "${already[@]}"; do did "$entry"; done
@@ -2286,6 +2440,7 @@ u_user=0
 u_clone=0
 u_updates=0
 u_nginx=0
+u_address=0
 
 user_cfg_exists() { [ -n "$config_dir" ] && [ -f "${config_dir}/alabaster-user.cfg" ]; }
 nginx_site_any() { [ -f /etc/nginx/sites-available/alabaster ] || [ -f /etc/nginx/conf.d/alabaster.conf ] || [ -L /etc/nginx/sites-enabled/alabaster ]; }
@@ -2306,6 +2461,8 @@ uninstall_defaults() {
     if [ "$um_app" -eq 1 ] || [ "$um_pack" -eq 1 ]; then u_updates=1; fi
     u_nginx=0
     if nginx_site_any; then u_nginx=1; fi
+    u_address=0
+    if [ -n "$(own_addresses "$port")" ]; then u_address=1; fi
     return 0
 }
 
@@ -2321,6 +2478,7 @@ uninstall_toggle() {
         5) [ -d "$config_repo_path" ] && u_clone=$((1 - u_clone)) ;;
         6) { [ "$um_app" -eq 1 ] || [ "$um_pack" -eq 1 ]; } && u_updates=$((1 - u_updates)) ;;
         7) nginx_site_any && u_nginx=$((1 - u_nginx)) ;;
+        8) [ -n "$(own_addresses "$port")" ] && u_address=$((1 - u_address)) ;;
     esac
     return 0
 }
@@ -2404,13 +2562,21 @@ draw_uninstall_plan() {
         ui_plan_row '' na 'nginx site' 'no site'
     fi
 
+    if [ -z "$(own_addresses "$port")" ]; then
+        ui_plan_row '' na 'Trusted addresses' 'not in moonraker.conf'
+    elif [ "$u_address" -eq 1 ]; then
+        ui_plan_row 8 on 'Trusted addresses' "remove the cors_domains entries for ${port}"
+    else
+        ui_plan_row 8 off 'Trusted addresses' 'kept'
+    fi
+
     ui_box_blank
     if [ "$static" -eq 1 ]; then
         ui_box_bottom
     else
         local go=uninstall
         [ "$dry_run" -eq 1 ] && go='dry run'
-        ui_box_bottom "$(ui_key 2-7 toggle)  $(ui_key Enter "$go")  $(ui_key Esc back)"
+        ui_box_bottom "$(ui_key 2-8 toggle)  $(ui_key Enter "$go")  $(ui_key Esc back)"
     fi
 }
 
@@ -2467,7 +2633,7 @@ un_clone() {
 un_updates() {
     local section
     step 'Moonraker'
-    [ "$dry_run" -eq 0 ] && cp "$moonraker_conf" "${moonraker_conf}.alabaster-backup"
+    if [ "$dry_run" -eq 0 ]; then backup_moonraker_conf; fi
     for section in alabaster alabaster-config; do
         grep -qE "^[[:space:]]*\[update_manager[[:space:]]+${section}\]" "$moonraker_conf" || continue
         if [ "$dry_run" -eq 1 ]; then
@@ -2485,6 +2651,17 @@ un_updates() {
         did "[update_manager ${section}] removed"
     done
     changed_moonraker=1
+}
+
+un_address() {
+    step 'Trusted addresses'
+    if [ "$dry_run" -eq 1 ]; then
+        did "(dry run) would remove the cors_domains entries for port ${port}"
+        return 0
+    fi
+    backup_moonraker_conf
+    change_own_addresses "$port"
+    did "cors_domains entries for port ${port} removed"
 }
 
 un_nginx() {
@@ -2543,6 +2720,12 @@ execute_uninstall() {
     else
         add_row 'nginx site' skip 'kept'
     fi
+    if [ "$u_address" -eq 1 ]; then
+        add_row 'Addresses' todo '' 'un_address'
+    elif [ -n "$(own_addresses "$port")" ]; then
+        add_row 'Addresses' skip 'kept'
+        skipped "cors_domains entries for port ${port} kept"
+    fi
     run_rows
 }
 
@@ -2573,6 +2756,9 @@ uninstall_plain_plan() {
     if nginx_site_any; then
         ask 'Remove the nginx site? (needs sudo)' y && u_nginx=1 || u_nginx=0
     fi
+    if [ -n "$(own_addresses "$port")" ]; then
+        ask "Remove the cors_domains entries for port ${port} from ${moonraker_conf}?" y && u_address=1 || u_address=0
+    fi
 }
 
 uninstall_oneshot() {
@@ -2586,6 +2772,7 @@ uninstall_oneshot() {
         say "  ${config_repo_path}, if you say so"
         [ -n "$moonraker_conf" ] && say "  the [update_manager] blocks for Alabaster and its macro pack in ${moonraker_conf}, if present"
         say '  the nginx site, if present'
+        [ -n "$moonraker_conf" ] && say "  the cors_domains entries for port ${port} in ${moonraker_conf}, if present"
         # Checked against the flag directly rather than through `ask`, whose
         # default here is deliberately no: running the uninstaller is already
         # the decision, so --yes must not be turned into "changed nothing".
@@ -2772,6 +2959,7 @@ reset_action() {
     warnings=()
     changed_klipper=0
     changed_moonraker=0
+    conf_backed_up=0
     replace_link=0
     HOME_MSG=()
     : > "$log"
@@ -2941,6 +3129,11 @@ port_change() {
         port="$new"
         port_given=1
         did "nginx serves Alabaster on port ${new}"
+        if [ -n "$(own_addresses "$old")" ]; then
+            backup_moonraker_conf
+            change_own_addresses "$old" "$new"
+            did "Moonraker trusts .local and .lan addresses on port ${new}"
+        fi
     else
         sudo sed -i -E "s/^([[:space:]]*listen[[:space:]]+(\[::\]:)?)${new}([[:space:];])/\1${old}\3/" "$nginx_site" || true
         die "nginx refused port ${new}, so the site was put back on ${old}. Run \"sudo nginx -t\" to see why."
@@ -2988,6 +3181,7 @@ action_port() {
         HOME_MSG=("err|$(isolated_error)")
         keep_log=1
     fi
+    note_restart
     detect
 }
 

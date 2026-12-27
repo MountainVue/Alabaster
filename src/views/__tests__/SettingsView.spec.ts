@@ -389,6 +389,17 @@ describe('SettingsView — authorization', () => {
     expect(wrapper.text()).toContain('requires you to log in')
   })
 
+  it('names the cors_domains entry to add when Moonraker does not trust this address', async () => {
+    const moonraker = useMoonrakerStore(pinia)
+    const wrapper = await mountView()
+
+    moonraker.lastError = 'untrusted'
+    await wrapper.vm.$nextTick()
+    const message = wrapper.get('#connection-error').text()
+    expect(message).toContain(`*://${window.location.host} `)
+    expect(message).not.toContain('log in')
+  })
+
   it('hides the login form once a real named account is logged in', async () => {
     const moonraker = useMoonrakerStore(pinia)
     moonraker.connectionPhase = 'connected'

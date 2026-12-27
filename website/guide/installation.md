@@ -35,6 +35,9 @@ the end without stopping to ask again. Each of these is optional:
 4. **Updates through Moonraker.** Adds an entry for the app. If the macro
    pack was cloned, adds a second entry for it. Both then appear on the
    Machine page alongside Klipper's and Moonraker's own entries.
+5. **Trusted addresses.** Adds the site's `.local` and `.lan` addresses to
+   `cors_domains` in `moonraker.conf`, so Moonraker accepts pages opened at
+   them. Only offered when `cors_domains` does not already cover them.
 
 If the install changed Klipper's or Moonraker's configuration, the installer
 can restart them for you. It refuses while a print is running or paused.
@@ -52,19 +55,19 @@ scripts and logs.
 
 ### Options
 
-| Flag                                                               |                                                                                             |
-| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
-| `--path DIR`                                                       | Where to install. Default `~/alabaster`.                                                    |
-| `--config-repo-path DIR`                                           | Where to clone the macro pack. Default `~/alabaster-config`.                                |
-| `--port PORT`                                                      | The port for the nginx site. Default `8090`.                                                |
-| `--moonraker HOST:PORT`                                            | Moonraker's address for the proxy. Default `127.0.0.1:7125`.                                |
-| `--version TAG`                                                    | Install a specific release, such as `v0.2.0`.                                               |
-| `--from-zip FILE`                                                  | Install a local archive instead of downloading.                                             |
-| `--yes`                                                            | Do not prompt; take each prompt's default. Defaults never overwrite a file you have edited. |
-| `--dry-run`                                                        | Print what would happen and change nothing.                                                 |
-| `--plain`                                                          | Print one line per step, without panels or colour. Suits logs and screen readers.           |
-| `--uninstall`                                                      | Open straight on the uninstall plan.                                                        |
-| `--no-config`, `--no-include`, `--no-nginx`, `--no-update-manager` | Skip that step entirely.                                                                    |
+| Flag                                                                               |                                                                                             |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `--path DIR`                                                                       | Where to install. Default `~/alabaster`.                                                    |
+| `--config-repo-path DIR`                                                           | Where to clone the macro pack. Default `~/alabaster-config`.                                |
+| `--port PORT`                                                                      | The port for the nginx site. Default `8090`.                                                |
+| `--moonraker HOST:PORT`                                                            | Moonraker's address for the proxy. Default `127.0.0.1:7125`.                                |
+| `--version TAG`                                                                    | Install a specific release, such as `v0.2.0`.                                               |
+| `--from-zip FILE`                                                                  | Install a local archive instead of downloading.                                             |
+| `--yes`                                                                            | Do not prompt; take each prompt's default. Defaults never overwrite a file you have edited. |
+| `--dry-run`                                                                        | Print what would happen and change nothing.                                                 |
+| `--plain`                                                                          | Print one line per step, without panels or colour. Suits logs and screen readers.           |
+| `--uninstall`                                                                      | Open straight on the uninstall plan.                                                        |
+| `--no-config`, `--no-include`, `--no-nginx`, `--no-update-manager`, `--no-address` | Skip that step entirely.                                                                    |
 
 ## Choose where it runs
 
@@ -74,7 +77,7 @@ printer's own Pi. A second arrangement is also supported.
 ### On a printer's Raspberry Pi
 
 This is the right choice for a single printer. The Pi serves Alabaster and
-proxies Moonraker. The browser sees one origin, so nothing needs configuring.
+proxies Moonraker. The installer sets up both.
 
 ### On a separate host
 
@@ -94,20 +97,26 @@ Moonraker directly.
 
 ## Allow the browser to reach Moonraker
 
-Skip this section when the same origin serves Alabaster and Moonraker. The
-installer's nginx site does that.
+Moonraker checks the address you open Alabaster at. When Alabaster runs on the
+printer, the installer adds the common addresses for you. Add an entry yourself
+if you open it at another one, such as `voron.fritz.box` or a Tailscale name.
 
-Otherwise, add the address you open Alabaster at to every printer's
+When Alabaster runs on a separate host, add its address to every printer's
 `moonraker.conf`:
 
 ```ini
 [authorization]
 cors_domains:
-    http://alabaster.local
-    http://192.168.1.50
+    *://alabaster.local
+    *://192.168.1.50:8090
 trusted_clients:
+    127.0.0.1
     192.168.1.0/24
 ```
+
+Include the port unless it is 80 or 443. `*.lan` does not cover
+`voron.lan:8090`. Keep `127.0.0.1` in `trusted_clients` when nginx on the
+printer passes requests to Moonraker.
 
 Restart Moonraker afterwards.
 
@@ -166,7 +175,7 @@ bash ~/alabaster/scripts/uninstall.sh
 Or choose Uninstall in the installer, or fetch the uninstaller the same way as
 the installer. Before anything is removed, you choose what goes: the include,
 the symlink or file, your `alabaster-user.cfg`, the macro pack's clone, the
-`moonraker.conf` blocks, and the nginx site. Your own settings file and the
+`moonraker.conf` blocks and trusted addresses, and the nginx site. Your own settings file and the
 clone are kept unless you choose otherwise. The include is removed before the
 file it points at, and the file stays while the include does, so Klipper
 never refers to a file that is gone.

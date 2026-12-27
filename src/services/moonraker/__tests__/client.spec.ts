@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { MoonrakerClient, MoonrakerDisconnectedError } from '@/services/moonraker'
+import {
+  MoonrakerClient,
+  MoonrakerDisconnectedError,
+  MoonrakerRpcError,
+  MoonrakerUntrustedError,
+} from '@/services/moonraker'
 import type { MoonrakerIdentityRefresher } from '@/services/moonraker/client'
 import {
   createMockSocketFactory,
@@ -440,6 +445,52 @@ describe('MoonrakerClient', () => {
       await flushPromises()
 
       expect(sockets).toHaveLength(1)
+    })
+  })
+
+  describe('a refused identify', () => {
+    async function refuseIdentify(
+      answer: { result: unknown } | { error: { code: number; message: string } },
+    ): Promise<Error[]> {
+      const { factory, sockets } = createMockSocketFactory()
+      const client = createClient(factory)
+      const errors: Error[] = []
+      client.onError((error) => errors.push(error))
+
+      client.start()
+      const socket = sockets[0]!
+      socket.open()
+      await flushPromises()
+      const identify = sentRequest(socket, 'server.connection.identify')
+      socket.receive({
+        jsonrpc: '2.0',
+        id: identify.id,
+        error: { code: 401, message: 'Unauthorized' },
+      })
+      await flushPromises()
+      const info = sentRequest(socket, 'access.info')
+      socket.receive({ jsonrpc: '2.0', id: info.id, ...answer })
+      await flushPromises()
+      client.stop()
+      return errors
+    }
+
+    it('is an untrusted connection where the printer requires no login', async () => {
+      const errors = await refuseIdentify({ result: { login_required: false, trusted: false } })
+      expect(errors).toHaveLength(1)
+      expect(errors[0]).toBeInstanceOf(MoonrakerUntrustedError)
+    })
+
+    it('stays a missing login where the printer requires one', async () => {
+      const errors = await refuseIdentify({ result: { login_required: true, trusted: false } })
+      expect(errors).toHaveLength(1)
+      expect(errors[0]).toBeInstanceOf(MoonrakerRpcError)
+    })
+
+    it('keeps the original error when Moonraker cannot say', async () => {
+      const errors = await refuseIdentify({ error: { code: -32601, message: 'Method not found' } })
+      expect(errors).toHaveLength(1)
+      expect(errors[0]?.message).toBe('Unauthorized')
     })
   })
 

@@ -1,4 +1,8 @@
-import { MoonrakerDisconnectedError } from '@/services/moonraker/errors'
+import {
+  MoonrakerDisconnectedError,
+  MoonrakerRpcError,
+  MoonrakerUntrustedError,
+} from '@/services/moonraker/errors'
 import { JsonRpcTransport } from '@/services/moonraker/transport'
 import type {
   ConnectionStatusHandler,
@@ -6,6 +10,7 @@ import type {
   IdentifyConnectionResult,
   JsonRpcParams,
   KlipperMessageHandler,
+  MoonrakerAuthInfo,
   MoonrakerCallOptions,
   MoonrakerConnectionPhase,
   MoonrakerConnectionStatus,
@@ -22,6 +27,8 @@ import type {
   TimerScheduler,
   WebSocketFactory,
 } from '@/services/moonraker/types'
+
+const refusalExplanationTimeoutMs = 5_000
 
 const defaultScheduler: TimerScheduler = {
   setTimeout: (callback, delayMs) => setTimeout(callback, delayMs),
@@ -287,10 +294,14 @@ export class MoonrakerClient {
       }
 
       this.setConnectionStatus('identifying', this.reconnectAttempt)
-      await this.transport.call<IdentifyConnectionResult>(
-        'server.connection.identify',
-        this.identityParams(),
-      )
+      try {
+        await this.transport.call<IdentifyConnectionResult>(
+          'server.connection.identify',
+          this.identityParams(),
+        )
+      } catch (error) {
+        throw await this.explainRefusal(error)
+      }
       if (!this.isCurrentConnection(generation)) return
 
       const serverInfo = await this.transport.call<MoonrakerServerInfo>('server.info')
@@ -305,6 +316,24 @@ export class MoonrakerClient {
       this.emitError(error)
       this.transport.disconnect()
       this.scheduleReconnect()
+    }
+  }
+
+  /**
+   * Moonraker refuses an untrusted address and a missing login with the same
+   * "Unauthorized". `access.info` answers without authentication and says
+   * whether this printer requires a login at all, so it is asked while the
+   * refused socket is still open.
+   */
+  private async explainRefusal(error: unknown): Promise<unknown> {
+    if (!(error instanceof MoonrakerRpcError) || !/unauthorized/i.test(error.message)) return error
+    try {
+      const info = await this.transport.call<Partial<MoonrakerAuthInfo>>('access.info', undefined, {
+        timeoutMs: refusalExplanationTimeoutMs,
+      })
+      return info.login_required === false ? new MoonrakerUntrustedError() : error
+    } catch {
+      return error
     }
   }
 

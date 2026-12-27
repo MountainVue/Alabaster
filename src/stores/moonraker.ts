@@ -6,6 +6,7 @@ import {
   MoonrakerConnectionError,
   MoonrakerEndpointError,
   MoonrakerRpcError,
+  MoonrakerUntrustedError,
   normalizeMoonrakerWebSocketUrl,
   probeMoonrakerReachable,
   type JsonRpcParams,
@@ -30,6 +31,7 @@ export type ConnectionErrorKind =
   | 'none'
   | 'invalidEndpoint'
   | 'unauthorized'
+  | 'untrusted'
   | 'connectionFailed'
   | 'originRefused'
   | 'requestFailed'
@@ -41,6 +43,7 @@ function currentLocationUrl(): string {
 function classifyError(error: Error): ConnectionErrorKind {
   if (error instanceof MoonrakerEndpointError) return 'invalidEndpoint'
   if (error instanceof MoonrakerConnectionError) return 'connectionFailed'
+  if (error instanceof MoonrakerUntrustedError) return 'untrusted'
   if (error instanceof MoonrakerRpcError && /unauthorized/i.test(error.message))
     return 'unauthorized'
   return 'requestFailed'

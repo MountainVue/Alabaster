@@ -30,30 +30,35 @@ devices, keep their own.
 
 ## Letting your browser reach Moonraker
 
-A cross-origin connection is any printer that did not serve the page itself.
-It needs your browser's address in that printer's `moonraker.conf`:
+Moonraker accepts the address you open Alabaster at when it is an IP address in
+`trusted_clients`, the printer's own hostname, or an entry in `cors_domains`.
+A printer that did not serve the page always needs the entry. Add it to that
+printer's `moonraker.conf`, with the port unless it is 80 or 443:
 
 ```ini
 [authorization]
 cors_domains:
-    http://alabaster.local
+    *://alabaster.local:8090
 ```
 
 Restart Moonraker after changing it. See
 [Installation](/guide/installation#allow-the-browser-to-reach-moonraker) for
 a fuller example.
 
-Alabaster reports two different connection failures:
+Alabaster reports three different connection failures:
 
 - **"Moonraker could not be reached"**: nothing answered. Check the address,
   the port, and whether the printer is on.
 - **"Something answered, but refused the connection"**: a server responded
   and turned the connection away. This is almost always a missing
   `cors_domains` entry.
+- **"Moonraker answered, but does not trust this page's address"**: the message
+  names the entry to add to `cors_domains`. Moonraker versions from December
+  2026 refuse addresses that earlier ones accepted, so this can appear after an
+  update.
 
 Alabaster only moves from the first message to the second, never the other
-way, and only for a printer this browser has never successfully reached. A
-reconnect after a restart is never reported as a permissions problem.
+way, and only for a printer this browser has never successfully reached.
 
 ## Logging in
 

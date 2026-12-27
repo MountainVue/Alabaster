@@ -25,13 +25,17 @@ Your list of printers stays in the browser either way.
 
 ## Why can it not reach my printer?
 
-Two different failures, and Alabaster tells them apart:
+Three different failures, and Alabaster tells them apart:
 
 - **"Moonraker could not be reached"**: nothing answered. Check the address, the
   port, and whether the printer is on.
 - **"Something answered, but refused the connection"**: Moonraker is running and
   turned your browser away. Add your browser's address to `cors_domains` in
   `moonraker.conf` and restart Moonraker.
+- **"Moonraker answered, but does not trust this page's address"**: add the entry
+  the message shows to `cors_domains` and restart Moonraker. This can start
+  after a Moonraker update. Opening Alabaster at the printer's IP address works
+  in the meantime.
 
 See [Connecting to Moonraker](/guide/connecting#letting-your-browser-reach-moonraker)
 for more information.
